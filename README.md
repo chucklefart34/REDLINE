@@ -72,6 +72,13 @@ Sideloadly or similar.
 Difficulty: **Standard** (insurance; engines can be rebuilt), **Hardcore** (no insurance, a
 destroyed engine ends the run), **Iron Builder** (harsher wear, hidden used-car condition).
 
+## Phone settings
+Settings → Graphics & phone: quality presets (Low/Medium/High: render scale, anti-aliasing, sun
+shadows, number of real street-lamp lights, rain density; phones default to Medium), a 30 fps
+battery saver (phones cap at 60), and haptic taps on impacts and gear changes. Touch controls:
+steering by buttons, drag slider or **tilting the phone** (with invert), a left-handed mirrored
+layout, and adjustable control size and opacity.
+
 ## Controls
 - **Keyboard:** W/S throttle and brake, A/D steer, Space handbrake, Q/E shift, F enter, R reset, C camera, Esc pause.
 - **Xbox controller:** RT/LT pedals, left stick steering (with a response curve), RB/LB shift, A handbrake, X enter, Y camera, View reset, Menu pause and B back. Rumble on wheelspin, the limiter and crashes. Menus are fully navigable with the D-pad or stick.

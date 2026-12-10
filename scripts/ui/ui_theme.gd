@@ -77,6 +77,9 @@ static func get_theme() -> Theme:
 		t.set_stylebox("hover", cls, _btn(Color(0.2, 0.17, 0.13), ACCENT))
 		t.set_stylebox("pressed", cls, _btn(Color(0.25, 0.17, 0.08), ACCENT))
 		t.set_stylebox("focus", cls, focus)
+		# Toggles stay "pressed" while on, on a dark amber plate: keep their text light.
+		t.set_color("font_pressed_color", cls, Color(1.0, 0.92, 0.8))
+		t.set_color("font_hover_pressed_color", cls, Color.WHITE)
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = PANEL
 	panel.border_color = ACCENT

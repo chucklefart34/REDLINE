@@ -13,7 +13,12 @@ var _timer := 0.0
 var _energy_k := 1.0
 
 
+var _size := POOL_SIZE
+
+
 func _ready() -> void:
+	add_to_group("lamp_pool")
+	_size = Quality.lamp_lights()
 	for i in POOL_SIZE:
 		var l := OmniLight3D.new()
 		l.light_color = Art.SODIUM
@@ -39,10 +44,10 @@ func _process(delta: float) -> void:
 	var best: Array = []
 	for p in lamps:
 		var d := p.distance_squared_to(c)
-		if best.size() < POOL_SIZE:
+		if best.size() < _size:
 			best.append([d, p])
 			best.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-		elif d < float(best[POOL_SIZE - 1][0]):
+		elif d < float(best[_size - 1][0]):
 			best[POOL_SIZE - 1] = [d, p]
 			best.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	for i in _lights.size():
@@ -58,3 +63,12 @@ func set_energy(k: float) -> void:
 	_energy_k = k
 	for l in _lights:
 		l.light_energy = 3.4 * k
+
+
+## Fewer real lights on lower quality (the spares stay hidden).
+func set_pool_size(n: int) -> void:
+	_size = clampi(n, 1, POOL_SIZE)
+	_timer = 0.0
+	for i in _lights.size():
+		if i >= _size:
+			_lights[i].visible = false

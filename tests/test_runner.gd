@@ -59,6 +59,8 @@ func _ready() -> void:
 	await _test_progression()
 	print("  TIME %.0f s before _test_free_roam_world" % (Time.get_ticks_msec() / 1000.0))
 	await _test_free_roam_world()
+	print("  TIME %.0f s before _test_phone" % (Time.get_ticks_msec() / 1000.0))
+	await _test_phone()
 	print("  TIME %.0f s before _test_save_roundtrip" % (Time.get_ticks_msec() / 1000.0))
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
@@ -1088,4 +1090,48 @@ func _test_free_roam_world() -> void:
 	check(absf(fr.car.mass - mass0) < 0.1, "cargo unloaded")
 	fr.queue_free()
 	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _test_phone() -> void:
+	SaveManager.set_setting("quality", "low")
+	Quality.apply(get_viewport())
+	check(is_equal_approx(get_viewport().scaling_3d_scale, 0.7) and get_viewport().msaa_3d == Viewport.MSAA_DISABLED, "low quality: 70% render scale, no MSAA")
+	var a := Atmosphere.create("dusk")
+	add_child(a)
+	check(not a.sun.shadow_enabled, "low quality: no sun shadows")
+	var pool := LampLightPool.new()
+	add_child(pool)
+	check(pool._size == 3, "low quality: 3 real lamp lights")
+	SaveManager.set_setting("quality", "high")
+	Quality.apply(get_viewport())
+	check(pool._size == 6 and a.sun.shadow_enabled, "switching to high applies live")
+	a.queue_free()
+	pool.queue_free()
+	SaveManager.set_setting("battery_saver", true)
+	Quality.apply(get_viewport())
+	check(Engine.max_fps == 30, "battery saver caps at 30 fps")
+	SaveManager.set_setting("battery_saver", false)
+	Quality.apply(get_viewport())
+	# Touch layouts
+	var tc := TouchControls.new()
+	tc.size = Vector2(1280, 720)
+	add_child(tc)
+	SaveManager.set_setting("touch_steer", "tilt")
+	tc.relayout()
+	check(not tc.zones.has("steer") and not tc.zones.has("left") and tc.zones.has("gas"), "tilt steering: no steering controls on screen")
+	SaveManager.set_setting("touch_steer", "buttons")
+	tc.relayout()
+	check(tc.zones.has("left") and tc.zones.has("right"), "landscape steering buttons")
+	var gas_x := (tc.zones["gas"] as Rect2).position.x
+	SaveManager.set_setting("touch_left_handed", true)
+	tc.relayout()
+	check((tc.zones["gas"] as Rect2).position.x < gas_x - 500.0, "left-handed layout mirrors the pedals")
+	SaveManager.set_setting("touch_size", 1.3)
+	var w0 := (tc.zones["gas"] as Rect2).size.y
+	tc.relayout()
+	check((tc.zones["gas"] as Rect2).size.y > w0 * 1.2, "bigger controls")
+	for k in ["touch_steer", "touch_left_handed", "touch_size", "quality"]:
+		SaveManager.data.get("settings", {}).erase(k)
+	tc.queue_free()
 	await get_tree().process_frame

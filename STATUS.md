@@ -1,36 +1,41 @@
 # Project status
 
-## Latest: visible damage, wheel alignment, garage lift, time of day
+## Latest: rivals, rain, damage depth, progression, Wangan free roam, phone polish
 
-### Verified by automated tests (147 checks, `tests/test_runner.tscn`) and the physics validator
-- **Visible damage:** a front hit dents the front zone and crushes the nose back. A medium hit
-  leaves the bumper hanging and smashes a headlight; a big one knocks the bumper off a moving car
-  onto the road and kills both lamps, and the car's headlight beam dims. Tail lights survive a front
-  hit. Dents survive save/load, and a body repair straightens them. A holed radiator steams, worn
-  pistons smoke under load, and the driven wheels have tyre-smoke emitters.
-- **Alignment:** cornering grip peaks near -2.5° camber, and big camber costs braking grip. Stock
-  bolts allow ±0.5°, lowering springs pull camber negative by themselves, and coilovers (camber
-  plates) unlock the full camber and caster range. Aggressive settings wear tyres faster, and the
-  mechanic explains them. The car uses the tuned values, the wheel visuals lean with camber, and the
-  brake caliper no longer spins with the wheel (that was a bug).
-- **Garage lift:** four suspension corners (hub, strut, spring, anti-roll link, disc, caliper). The
-  lift raises the car 1.3 m, the front-left wheel comes off and the disc stays on the hub, fitting
-  new springs plays the install animation, and the lift comes back down.
-- **Time of day:** dusk has a low orange sun, dawn has mist and mostly dark windows, and night has
-  no sun and a lit city. Events are generated at all three times. Dawn air is 13 °C, so tyres start
-  cold.
-- **Earlier milestones:** line-up, powertrain, tyres/brakes/anti-roll bars, engine bay, dealership,
-  physics, track generation, economy, damage and car loss, a full AI race, every screen in both
-  orientations, and saves.
+### Verified by automated tests (234 checks, `tests/test_runner.tscn`) and the physics validator
+- **Rivals:** the AI goes for overtakes (committing to a side, switching if blocked), gets past a
+  slower car, defends (never once you're alongside), and makes mistakes under pressure; nervous
+  drivers crack far more than steady ones. Named rivals line up with their personality, remember
+  results, talk, call you out for pink slips (win: keep their car or sell it; lose: they drive off
+  in yours, no insurance), and everything is saved.
+- **Rain:** street tyres keep about 78% of their grip in the wet and R-comps 55%; bald tyres are
+  worse and aquaplane at speed. Braking from 97 km/h takes 39 m dry and 55 m wet. Rain falls, the
+  road is soaked, wipers sweep, the pause menu toggles it, and about a quarter of events are wet.
+- **Damage depth:** a side hit bends that corner's arm. The wheel visibly toes out, the car wanders
+  toward the bent side with hands off the wheel, the mechanic flags it, tyre wear goes up, and a
+  body shop straightens it. Also checked: paint scrapes on the dents, cracked windscreen, popped
+  hood, a missing mirror, panel-work pricing, and save/load.
+- **Progression:** the KG25 swap puts an I6 in a Kestrel (107 → 170 hp, held back by the stock
+  exhaust and the lack of an intercooler, which the shop card says), the stock gearbox becomes the
+  weak link, the shop switches to the new engine's parts, and the swapped car drives. The front-drive
+  Mira can't take a swap. Rain tyres hold on in the wet. There are five tiers, legend rivals bring
+  300+ hp, and the Midnight Crown unlocks, runs three rounds and crowns you on points.
+- **Free roam:** the 2.4 km Wangan loop. An AI-driven car climbs the real on-ramp and merges onto
+  the expressway. Medals pay once, cruisers can be challenged and beaten for the wager, and
+  deliveries add cargo weight, pay out less per knock and unload.
+- **Phone:** quality presets apply live (render scale, MSAA, shadows, lamp lights), the battery
+  saver caps at 30 fps, and the touch layouts cover tilt (no on-screen steering), buttons,
+  left-handed and size.
 
 ### Verified visually (software-rendered screenshots in `docs/screenshots/`)
-Dented car with a hanging bumper and broken lamp, wheel-off view on the lift (both orientations),
-races at dusk and dawn, dusk free roam, and earlier shots.
+Rival name tag and start-line trash talk, rain at night and dusk, scrapes, cracked glass and popped
+hood, events screen with the Crown card, on-ramp and Wangan loop with a cruiser challenge prompt,
+and settings on a phone-shaped screen.
 
 ### Not yet verified on real hardware
 Xbox controller and Logitech G27 input (the code follows Godot's joypad API, and the wheel wizard
 detects axes and buttons, but nothing has been tested on a physical device), touch feel, iPhone
-frame rate, audio.
+frame rate, audio, tilt steering feel and haptics (both need a real phone).
 
 ## Known limits / next
 | Area | Now | Next |
@@ -38,6 +43,6 @@ frame rate, audio.
 | Wheels | Calibrated axes/buttons, no force feedback (Godot has no FFB API) | FFB via a native plugin (GDExtension) |
 | Visual damage | Dents, bumpers, lamps, steam/smoke | Scrapes in the paint, cracked glass, doors and hood that won't shut |
 | Alignment | Camber/toe/caster | Bent suspension from side impacts that knocks the alignment out |
-| AI | Racing line + speed planning | Overtaking, blocking, personalities |
-| Time of day | Night, dusk, dawn | Rain, full daylight |
+| AI | Racecraft, personalities, named rivals | Slipstreaming, team tactics in the Crown |
+| Time of day | Night, dusk, dawn, rain | Full daylight, drying line after rain |
 | Garage | Engine bay, hood, lift, wheel off, fit animations | Engine-out view, gearbox and diff on the lift |

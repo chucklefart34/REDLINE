@@ -27,6 +27,14 @@ func _ready() -> void:
 	relayout()
 
 
+## Steering: "auto" (buttons in portrait, drag slider in landscape), "buttons", "slider", "tilt".
+func steer_mode() -> String:
+	var m := String(SaveManager.setting("touch_steer", "auto"))
+	if m == "auto":
+		return "buttons" if UIManager.is_portrait else "slider"
+	return m
+
+
 func relayout() -> void:
 	_release_all()
 	zones.clear()
@@ -37,26 +45,61 @@ func relayout() -> void:
 	var l := float(m["left"]) + 16.0
 	var r := s.x - float(m["right"]) - 16.0
 	var bottom := s.y - float(m["bottom"]) - 16.0
+	var k := clampf(float(SaveManager.setting("touch_size", 1.0)), 0.7, 1.4)
+	var mode := steer_mode()
 	if UIManager.is_portrait:
 		analog_steer = false
-		var h := s.y * 0.17
-		var w := (r - l) * 0.24
-		zones["left"] = Rect2(l, bottom - h, w, h)
-		zones["right"] = Rect2(l + w + 10.0, bottom - h, w, h)
+		var h := s.y * 0.17 * k
+		var w := (r - l) * 0.24 * minf(k, 1.15)
+		if mode != "tilt":
+			zones["left"] = Rect2(l, bottom - h, w, h)
+			zones["right"] = Rect2(l + w + 10.0, bottom - h, w, h)
 		zones["brake"] = Rect2(r - w * 2.0 - 10.0, bottom - h * 0.75, w, h * 0.75)
 		zones["gas"] = Rect2(r - w, bottom - h * 1.15, w, h * 1.15)
 	else:
-		analog_steer = true
-		var h := s.y * 0.42
-		zones["steer"] = Rect2(l, bottom - h, s.x * 0.3, h)
-		var pw := s.x * 0.11
+		analog_steer = mode == "slider"
+		var h := s.y * 0.42 * k
+		if mode == "slider":
+			zones["steer"] = Rect2(l, bottom - h, s.x * 0.3, h)
+		elif mode == "buttons":
+			var bw := s.x * 0.12 * k
+			zones["left"] = Rect2(l, bottom - h * 0.5, bw, h * 0.5)
+			zones["right"] = Rect2(l + bw + 12.0, bottom - h * 0.5, bw, h * 0.5)
+		var pw := s.x * 0.11 * k
 		zones["gas"] = Rect2(r - pw, bottom - h, pw, h)
 		zones["brake"] = Rect2(r - pw * 2.0 - 12.0, bottom - h * 0.7, pw, h * 0.7)
 		zones["handbrake"] = Rect2(r - pw * 3.0 - 24.0, bottom - h * 0.35, pw, h * 0.35)
 		if manual_shifting:
 			zones["up"] = Rect2(r - pw * 2.0 - 12.0, bottom - h - 4.0, pw, h * 0.26)
 			zones["down"] = Rect2(r - pw * 3.0 - 24.0, bottom - h * 0.35 - h * 0.3 - 8.0, pw, h * 0.26)
+	# Left-handed: mirror everything.
+	if bool(SaveManager.setting("touch_left_handed", false)):
+		for z: String in zones.keys():
+			var rc: Rect2 = zones[z]
+			zones[z] = Rect2(s.x - rc.position.x - rc.size.x, rc.position.y, rc.size.x, rc.size.y)
 	queue_redraw()
+
+
+## Tilt steering: phone held in landscape, tilt like a wheel. Uses gravity from the
+## accelerometer; 25 degrees of tilt = full lock, with a small dead zone.
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or steer_mode() != "tilt":
+		return
+	var g := Input.get_accelerometer()
+	if g.length() < 1.0:
+		return
+	var tilt := atan2(g.y, -g.x) if not UIManager.is_portrait else atan2(g.x, -g.y)
+	var amount := clampf(rad_to_deg(tilt) / 25.0, -1.0, 1.0)
+	if absf(amount) < 0.06:
+		amount = 0.0
+	if bool(SaveManager.setting("tilt_invert", false)):
+		amount = -amount
+	Input.action_release("steer_left")
+	Input.action_release("steer_right")
+	if amount < 0.0:
+		Input.action_press("steer_left", -amount)
+	elif amount > 0.0:
+		Input.action_press("steer_right", amount)
 
 
 func _input(event: InputEvent) -> void:
@@ -135,6 +178,8 @@ func _release_all() -> void:
 
 func _draw() -> void:
 	var font := UITheme.font_button()
+	var alpha := clampf(float(SaveManager.setting("touch_opacity", 1.0)), 0.25, 1.0)
+	modulate.a = alpha
 	for z: String in zones.keys():
 		var rect: Rect2 = zones[z]
 		var active := _pressed.has(z)

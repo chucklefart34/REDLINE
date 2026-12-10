@@ -18,6 +18,7 @@ var SCREENS := {
 
 
 func _ready() -> void:
+	Quality.apply(get_viewport())
 	_layer = CanvasLayer.new()
 	_layer.layer = 5
 	add_child(_layer)

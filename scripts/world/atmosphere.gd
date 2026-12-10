@@ -36,8 +36,9 @@ static func create(t: String) -> Atmosphere:
 	a.sun.name = "Sun"
 	a.sun.shadow_enabled = true
 	a.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	a.sun.directional_shadow_max_distance = 140.0
+	a.sun.directional_shadow_max_distance = Quality.shadow_distance()
 	a.add_child(a.sun)
+	a.add_to_group("atmosphere")
 	a.apply(t)
 	a.set_rain(weather == "rain")
 	return a
@@ -84,12 +85,16 @@ func _apply_rain() -> void:
 		env.ambient_light_energy *= 0.85
 		sun.light_energy *= 0.25
 		sun.shadow_enabled = false
+		if rain != null and rain.amount != Quality.rain_drops():
+			rain.queue_free()
+			rain = null
 		if rain == null:
 			rain = _make_rain()
 			add_child(rain)
 		rain.emitting = true
 	else:
-		sun.shadow_enabled = true
+		sun.shadow_enabled = Quality.shadows()
+		sun.directional_shadow_max_distance = Quality.shadow_distance()
 		if rain != null:
 			rain.emitting = false
 
@@ -97,7 +102,7 @@ func _apply_rain() -> void:
 func _make_rain() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Rain"
-	p.amount = 500 if OS.has_feature("mobile") else 1100
+	p.amount = Quality.rain_drops()
 	p.lifetime = 0.9
 	p.preprocess = 1.0
 	p.local_coords = false

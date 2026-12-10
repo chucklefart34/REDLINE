@@ -34,6 +34,7 @@ func spawn_player(at: Transform3D) -> void:
 	car.add_headlights()
 	car.damage_enabled = true
 	car.impacted.connect(_on_impact)
+	car.shifted.connect(func(_g: int) -> void: Quality.haptic(0.12))
 	car.failed.connect(_on_failed)
 	cam = ChaseCamera.new()
 	add_child(cam)
@@ -136,6 +137,7 @@ func _on_impact(energy: float, local_dir: Vector3) -> void:
 		return
 	car.body.apply_damage(build.dents, true)
 	car.update_headlight()
+	Quality.haptic(clampf(energy / 120000.0, 0.3, 1.0))
 	impacts.append(line)
 	hud.show_message(line, 3.0)
 	if DamageModel.is_totaled(build) and not car.engine_dead:
