@@ -30,6 +30,7 @@ var name_tag := "Rival"
 var index := 0
 var active := true
 var personality := "clean"
+var max_speed := 999.0          # cruise cap (free-roam traffic)
 var aggression := 0.4
 var composure := 0.8
 var others: Array = []          # other racers' CarControllers
@@ -129,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		var dist := float(k) * 4.0
 		var v_corner := sqrt(mu * 9.81 * _radius[j]) * sk
 		target_v = minf(target_v, sqrt(v_corner * v_corner + 2.0 * brake_decel * dist))
-	target_v = minf(target_v, follow_v)
+	target_v = minf(minf(target_v, follow_v), max_speed)
 	if not closed and index >= path.size() - 3:
 		target_v = 0.0
 	var err := target_v - v
@@ -171,9 +172,10 @@ func _racecraft(delta: float, v: float) -> float:
 	var behind_along := -INF
 	var beside: CarController = null
 	var pressure := 0.0
-	for o: CarController in others:
-		if o == null or not is_instance_valid(o) or o == car:
+	for ov in others:
+		if ov == null or not is_instance_valid(ov) or ov == car:
 			continue
+		var o := ov as CarController
 		var d := o.global_position - car.global_position
 		var along := d.dot(fwd)
 		var side := _lat_at(o.global_position, index) - my_lat

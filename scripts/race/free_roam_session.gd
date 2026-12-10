@@ -12,6 +12,7 @@ var _near := ""
 var _shop: ShopPanel
 var _enter_btn: Button
 var _view_cam: ChaseCamera
+var activities: FreeRoamActivities
 
 
 func start_free_roam(b: VehicleBuild, foot: bool = false) -> void:
@@ -22,11 +23,15 @@ func start_free_roam(b: VehicleBuild, foot: bool = false) -> void:
 	add_child(map)
 	map.populate_dealer(GameState.dealer_stock())
 	map.populate_lot(GameState.lot_offers)
+	activities = FreeRoamActivities.new()
+	add_child(activities)
+	activities.setup(self, map.wangan.road)
 	if b == null or foot:
 		on_foot = true
 		_start_on_foot()
 	else:
 		spawn_player(map.spawn)
+		activities.set_player(car)
 		_after_ui()
 
 
@@ -61,6 +66,13 @@ func _process(delta: float) -> void:
 			_near = id
 		best = minf(best, d)
 	var lines := PackedStringArray(["FREE ROAM — Port District"])
+	for t in [activities.trial_text(), activities.challenge_text(), activities.delivery_text()]:
+		if t != "":
+			lines.append(t)
+	var cr := activities.challengeable()
+	if _near == "" and not cr.is_empty():
+		var key2 := "X" if GameInput.kind == "gamepad" else ("tap ENTER" if GameInput.kind == "touch" else "F")
+		lines.append("%s is cruising: press %s to race for %s" % [String(cr["name"]), key2, UITheme.money(FreeRoamActivities.WAGER * 2)])
 	if _near != "":
 		var key := "X" if GameInput.kind == "gamepad" else ("tap ENTER" if GameInput.kind == "touch" else "F")
 		lines.append("%s — press %s" % [String(map.locations[_near]["name"]), key])
@@ -69,7 +81,7 @@ func _process(delta: float) -> void:
 			var loc: Dictionary = map.locations[id]
 			lines.append("%s  %d m %s" % [String(loc["name"]), int(car.global_position.distance_to(loc["pos"])), _direction(loc["pos"])])
 	hud.race_info = "\n".join(lines)
-	_enter_btn.visible = _near != ""
+	_enter_btn.visible = _near != "" or not cr.is_empty()
 	if _enter_btn.visible:
 		var vp := _ui.size
 		_enter_btn.position = Vector2(vp.x * 0.5 - 100.0, vp.y * 0.62)
@@ -86,15 +98,19 @@ func _direction(target: Vector3) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") and _near != "" and _shop == null:
+	if event.is_action_pressed("interact") and _shop == null and (_near != "" or not activities.challengeable().is_empty()):
 		_interact()
 		return
 	super._unhandled_input(event)
 
 
 func _interact() -> void:
-	if _near != "":
+	if _near == "freight":
+		activities.start_delivery()
+	elif _near != "":
 		open_shop(_near)
+	else:
+		activities.start_challenge(activities.challengeable())
 
 
 func open_shop(location: String) -> void:
@@ -162,6 +178,7 @@ func buy(location: String, offer: Dictionary) -> String:
 	map.populate_dealer(GameState.dealer_stock())
 	map.populate_lot(GameState.lot_offers)
 	spawn_player(exit)
+	activities.set_player(car)
 	_after_ui()
 	hud.show_message("Your %s is ready. Drive safe." % build.display_name(), 5.0)
 	return ""
@@ -189,6 +206,12 @@ func _cycle_time() -> void:
 	if car != null:
 		car.ambient_c = Atmosphere.ambient_for(t)
 	close_pause()
+
+
+func _on_impact(energy: float, local_dir: Vector3) -> void:
+	super(energy, local_dir)
+	if energy > 3000.0:
+		activities.knock()
 
 
 func _toggle_rain() -> void:

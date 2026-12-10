@@ -25,32 +25,43 @@ var atmosphere: Atmosphere
 var rng := RandomNumberGenerator.new()
 
 
+## Height of the ground under the deck (races: 9 m below a deck at 0; free roam: port level).
+var ground_y := GROUND_Y
+## [[side, i0, i1], ...]: barrier openings (e.g. where an on-ramp merges). side 1 = left.
+var wall_gaps: Array = []
+
+
 func build(pts: PackedVector3Array, is_closed: bool, opts: Dictionary = {}) -> void:
 	points = pts
+	ground_y = float(opts.get("ground_y", GROUND_Y))
+	wall_gaps = opts.get("wall_gaps", [])
 	closed = is_closed
 	road_width = float(opts.get("width", 11.0))
 	half_deck = road_width * 0.5 + SHOULDER
 	rng.seed = int(opts.get("seed", 7))
 	_frames()
-	atmosphere = Atmosphere.create(Atmosphere.current)
-	add_child(atmosphere)
+	if bool(opts.get("atmosphere", true)):
+		atmosphere = Atmosphere.create(Atmosphere.current)
+		add_child(atmosphere)
 	_deck()
 	_walls_and_fence()
 	_lamps(String(opts.get("lamps", "both")))
 	if bool(opts.get("elevated", true)):
 		_pillars()
-	_ground()
+	if bool(opts.get("ground", true)):
+		_ground()
 	if bool(opts.get("scenery", true)):
 		_skyline()
 		_far_lights()
 		_cranes()
 	_gantries(opts.get("signs", ["BAYSHORE", "PORT EXIT 2km", "DAIKOKU JCT", "AIRPORT 5km"]))
 	_start_line(bool(opts.get("start_line", true)), int(opts.get("start_index", 3)))
-	light_pool = LampLightPool.new()
-	light_pool.lamps = lamp_heads
-	add_child(light_pool)
-	atmosphere.pool = light_pool
-	atmosphere.apply(atmosphere.time)
+	if atmosphere != null:
+		light_pool = LampLightPool.new()
+		light_pool.lamps = lamp_heads
+		add_child(light_pool)
+		atmosphere.pool = light_pool
+		atmosphere.apply(atmosphere.time)
 
 
 func point_count() -> int:
@@ -141,6 +152,8 @@ func _walls_and_fence() -> void:
 			var j := (i + 1) % n
 			var vi := dists[i]
 			var vj := dists[j] if j > i else total_length
+			if _in_gap(s, i):
+				continue
 			for k in WALL_PROFILE.size() - 1:
 				var p0: Vector2 = WALL_PROFILE[k]
 				var p1: Vector2 = WALL_PROFILE[k + 1]
@@ -183,6 +196,13 @@ func _walls_and_fence() -> void:
 	add_child(Art.multimesh(Art.box_mesh(Vector3(0.07, 1.95, 0.07)), posts, Art.mat("post", Color(0.4, 0.42, 0.4), 0.7, 0.5)))
 
 
+func _in_gap(side: float, i: int) -> bool:
+	for g: Array in wall_gaps:
+		if float(g[0]) == side and i >= int(g[1]) and i < int(g[2]):
+			return true
+	return false
+
+
 func _lamps(mode: String) -> void:
 	if mode == "none":
 		return
@@ -198,6 +218,8 @@ func _lamps(mode: String) -> void:
 		next = dists[i] + LAMP_SPACING
 		if mode == "both":
 			side = -side
+		if _in_gap(side, i) or _in_gap(side, i + 3) or _in_gap(side, i - 3):
+			continue
 		var base := points[i] + lefts[i] * side * (half_deck + 0.35)
 		var fwd := _tangent(i)
 		var inward := -lefts[i] * side
@@ -234,7 +256,7 @@ func _pillars() -> void:
 		next = dists[i] + PILLAR_SPACING
 		var fwd := _tangent(i)
 		var rot := Basis(Vector3.UP, atan2(fwd.x, fwd.z))
-		var h := points[i].y - GROUND_Y - 1.5
+		var h := points[i].y - ground_y - 1.5
 		pillars.append(Transform3D(rot * Basis.from_scale(Vector3(2.2, h, 2.2)), points[i] + Vector3.DOWN * (1.5 + h * 0.5)))
 		caps.append(Transform3D(rot, points[i] + Vector3.DOWN * 2.0))
 	var unit := Art.box_mesh(Vector3.ONE)

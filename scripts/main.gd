@@ -34,6 +34,8 @@ func _ready() -> void:
 		SaveManager.set_setting("free_roam_time", String(args["time"]))
 	if args.has("weather"):
 		SaveManager.set_setting("free_roam_weather", String(args["weather"]))
+	if args.has("teleport") and GameState.build == null:
+		GameState.buy_car({"price": 0, "build": VehicleBuild.create_stock("hoshino_kestrel_87").to_dict()})
 	if start == "race":
 		GameState.refresh_events()
 		var ev: Dictionary = GameState.event_offers[1]
@@ -82,7 +84,18 @@ func _ready() -> void:
 	if args.has("teleport") and session is FreeRoamSession:
 		# Debug: --teleport=dealer|lot
 		var fr := session as FreeRoamSession
-		var loc: Dictionary = fr.map.locations[String(args["teleport"])]
+		var tp := String(args["teleport"])
+		if tp == "ramp" or tp == "wangan":
+			var rp := fr.map.wangan.ramp_points
+			var t: Transform3D = Transform3D(Basis(), rp[8] + Vector3(0, 0.7, 0)) if tp == "ramp" else fr.map.wangan.road.frame_at(40, 2.0, 0.7)
+			fr.car.reset_to(t)
+			fr.car.player_controlled = false
+			fr.car.set_auto(true)
+			fr.car.ai_throttle = 0.3
+			if args.has("shot"):
+				_screenshot(String(args["shot"]), float(args.get("shot-delay", 4.0)))
+			return
+		var loc: Dictionary = fr.map.locations[tp]
 		fr.car.reset_to(Transform3D(Basis(Vector3.UP, PI if String(args["teleport"]) == "dealer" else 0.0), loc["pos"] + Vector3(0, 0.7, -14.0 if String(args["teleport"]) == "dealer" else 12.0)))
 		fr.car.player_controlled = false
 		if args.has("shop"):

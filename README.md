@@ -62,7 +62,11 @@ Sideloadly or similar.
    Gen "The Foreman" Kurosawa for a $45,000 prize and the title. Lose the car mid-series and it's over.
 8. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
    persist and unlock bigger events and better parts. Then it's back to the lot.
-9. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
+9. **Free roam**: cruise the port district, or take the on-ramp up onto the **Wangan loop**, a
+   2.4 km elevated expressway. Cross its start gantry for a **time trial** (bronze/silver/gold pay
+   once, best lap kept). Cars cruise the loop: pull up to one and press Interact to **race it**
+   for a $400 wager, first to 3 km. Pick up **delivery jobs** at Port Freight: heavy cargo, a
+   clock, and every knock cuts your fee. The pause menu switches it between
    night, dusk and dawn, and turns the rain on or off.
 
 Difficulty: **Standard** (insurance; engines can be rebuilt), **Hardcore** (no insurance, a

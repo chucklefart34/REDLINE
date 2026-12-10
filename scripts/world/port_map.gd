@@ -18,6 +18,8 @@ var _dealer_cars: Node3D
 var _lot_cars: Node3D
 const DEALER_POS := Vector3(0, 0, 215)
 var atmosphere: Atmosphere
+var wangan: WanganLoop
+const FREIGHT_POS := Vector3(-90, 0, 80)
 const LOT_POS := Vector3(330, 0, -75)
 
 
@@ -40,12 +42,21 @@ func _ready() -> void:
 	_used_lot()
 	_perimeter()
 	_skyline()
+	_freight_yard()
+	wangan = WanganLoop.new()
+	wangan.name = "WanganLoop"
+	add_child(wangan)
+	wangan.build_loop()
+	locations["ramp"] = {"pos": WanganLoop.RAMP_START, "radius": 0.0, "name": "Wangan on-ramp"}
+	_label("WANGAN LOOP ↑  ON-RAMP", WanganLoop.RAMP_START + Vector3(0, 7.0, -10), 120, Color(0.5, 0.85, 1.0), PI)
 	_build_lamps()
 	var body := _collide.collision_body()
 	body.name = "Obstacles"
 	add_child(body)
 	var pool := LampLightPool.new()
-	pool.lamps = lamp_heads
+	var all_heads: Array[Vector3] = lamp_heads.duplicate()
+	all_heads.append_array(wangan.lamp_heads())       # the expressway draws its own lamp posts
+	pool.lamps = all_heads
 	add_child(pool)
 	atmosphere.pool = pool
 	atmosphere.apply(atmosphere.time)
@@ -55,14 +66,15 @@ func _ground() -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(HALF_X * 2.0 + 200.0, 2, HALF_Z * 2.0 + 200.0)
+	box.size = Vector3(HALF_X * 2.0 + 300.0, 2, 1700.0)
 	cs.shape = box
-	cs.position = Vector3(0, -1, 0)
+	cs.position = Vector3(0, -1, 250)
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(HALF_X * 2.0 + 200.0, HALF_Z * 2.0 + 200.0)
+	pm.size = Vector2(HALF_X * 2.0 + 300.0, 1700.0)
 	mi.mesh = pm
+	mi.position = Vector3(0, 0, 250)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.34, 0.33, 0.31)
 	m.albedo_texture = Art.noise_texture()
@@ -240,8 +252,12 @@ func _quay() -> void:
 
 func _perimeter() -> void:
 	var wall := Art.concrete()
+	# The north wall has an opening where the Wangan on-ramp climbs out of the port.
+	var gx := WanganLoop.RAMP_START.x
+	var gw := WanganLoop.RAMP_W * 0.5 + 0.6
 	var segs := [[Vector3(-HALF_X, 0, -HALF_Z), Vector3(HALF_X, 0, -HALF_Z)], [Vector3(HALF_X, 0, -HALF_Z), Vector3(HALF_X, 0, HALF_Z)],
-		[Vector3(HALF_X, 0, HALF_Z), Vector3(-HALF_X, 0, HALF_Z)], [Vector3(-HALF_X, 0, HALF_Z), Vector3(-HALF_X, 0, -HALF_Z)]]
+		[Vector3(HALF_X, 0, HALF_Z), Vector3(gx + gw, 0, HALF_Z)], [Vector3(gx - gw, 0, HALF_Z), Vector3(-HALF_X, 0, HALF_Z)],
+		[Vector3(-HALF_X, 0, HALF_Z), Vector3(-HALF_X, 0, -HALF_Z)]]
 	var fence := MeshKit.new()
 	for sgm: Array in segs:
 		var a: Vector3 = sgm[0]
@@ -261,6 +277,27 @@ func _perimeter() -> void:
 	add_child(fence.instance(Art.fence_material()))
 
 
+## Port Freight: a loading bay with a marker where delivery jobs are picked up.
+func _freight_yard() -> void:
+	var c := FREIGHT_POS
+	var steel := Art.mat("freight_steel", Color(0.2, 0.28, 0.33), 0.5, 0.5)
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Art.box_mesh(Vector3(14, 7, 10))
+		mi.material_override = Art.mat("freight_shed", Color(0.42, 0.4, 0.36), 0.2, 0.8)
+		mi.position = c + Vector3(-22.0 + k * 16.0, 3.5, 16)
+		add_child(mi)
+		_box_collider(mi.position, Vector3(14, 7, 10))
+		var door := MeshInstance3D.new()
+		door.mesh = Art.box_mesh(Vector3(8, 5, 0.2))
+		door.material_override = steel
+		door.position = mi.position + Vector3(0, -1, -5.1)
+		add_child(door)
+	_label("PORT FREIGHT", c + Vector3(0, 9, 10.8), 140, Color(1.0, 0.75, 0.3), PI)
+	_marker(c, 7.0, "Port Freight — delivery jobs", Color(1.0, 0.75, 0.3))
+	locations["freight"] = {"pos": c, "radius": 8.0, "name": "Port Freight"}
+
+
 func _skyline() -> void:
 	var xf: Array[Transform3D] = []
 	for i in 160:
@@ -269,6 +306,8 @@ func _skyline() -> void:
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		if p.z < -HALF_Z - 80.0:
 			continue   # that's the sea
+		if absf(p.x) < 500.0 and p.z > 400.0 and p.z < 1010.0:
+			continue   # the Wangan loop runs here
 		var h := rng.randf_range(12.0, 90.0)
 		var w := rng.randf_range(15.0, 45.0)
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * PI) * Basis.from_scale(Vector3(w, h, w)), p + Vector3.UP * h * 0.5))

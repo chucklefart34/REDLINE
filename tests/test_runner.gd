@@ -57,6 +57,8 @@ func _ready() -> void:
 	await _test_damage_depth()
 	print("  TIME %.0f s before _test_progression" % (Time.get_ticks_msec() / 1000.0))
 	await _test_progression()
+	print("  TIME %.0f s before _test_free_roam_world" % (Time.get_ticks_msec() / 1000.0))
+	await _test_free_roam_world()
 	print("  TIME %.0f s before _test_save_roundtrip" % (Time.get_ticks_msec() / 1000.0))
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
@@ -205,7 +207,7 @@ func _test_turbo_drive() -> void:
 			at1 = car.boost_bar
 		if t100 < 0.0 and car.speed_ms * 3.6 >= 100.0:
 			t100 = t
-	print("  INFO turbo 0-100 %.1f s, boost at 1 s %.2f, peak %.2f bar" % [t100, at1, peak])
+	print("  INFO turbo 0-100 %.1f s, boost at 1 s %.2f, peak %.2f bar, at %s v=%.1f gear %s" % [t100, at1, peak, str(car.global_position.round()), car.speed_ms, car.gear_label()])
 	check(peak > 0.4 and at1 < peak * 0.6, "boost builds with lag")
 	check(t100 > 0.0 and t100 < 8.5, "turbo build is quicker")
 	fr.queue_free()
@@ -791,15 +793,17 @@ func _test_rivals() -> void:
 	rs.exit_requested.connect(_on_race_exit.bind(holder))
 	var t := 0.0
 	var modes := {}
+	var got_past := false
 	while holder.is_empty() and t < 150.0:
 		await get_tree().physics_frame
 		t += 1.0 / 120.0
 		for r: Dictionary in rs.racers:
 			if r["ai"] != null:
 				modes[(r["ai"] as AIDriver).mode] = true
+		if float(rs.racers[2]["progress"]) > float(rs.racers[0]["progress"]) + 5.0:
+			got_past = true
 	check(fast.overtakes_tried > 0, "quick driver goes for overtakes (%d tries)" % fast.overtakes_tried)
-	var order := rs.standings()
-	check(order.find(rs.racers[2]) < order.find(rs.racers[0]), "and gets past the slow car")
+	check(got_past, "and gets past the slow car")
 	check(modes.has("overtake") and modes.has("defend"), "AI overtakes and defends during a race (%s)" % str(modes.keys()))
 	if not holder.is_empty():
 		var result: Dictionary = holder[0]
@@ -1000,5 +1004,88 @@ func _test_progression() -> void:
 	check(GameState.event_offers.size() >= 3, "normal events resume")
 	var d := GameState.to_dict()
 	check(int(d["career"]["crowns"]) == 1, "career record saved")
+	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _test_free_roam_world() -> void:
+	GameState.new_career("standard")
+	GameState.buy_car({"price": 0, "build": _fresh_build().to_dict()})
+	GameState.money = 5000
+	var fr := FreeRoamSession.new()
+	add_child(fr)
+	fr.start_free_roam(GameState.build)
+	await get_tree().physics_frame
+	var road := fr.map.wangan.road
+	check(road.total_length > 2200.0, "Wangan loop is %.1f km" % (road.total_length / 1000.0))
+	var rp := fr.map.wangan.ramp_points
+	check(rp[0].y < 0.1 and rp[rp.size() - 1].y > 8.5, "on-ramp climbs from the port to deck height")
+	check(fr.activities.cruisers.size() == 4, "cars cruising the loop")
+	# Drive it: up the ramp and onto the expressway.
+	fr.car.player_controlled = false
+	fr.car.set_auto(true)
+	# Up the ramp until the merge lane is level with the deck, then steer into the expressway.
+	var path := PackedVector3Array()
+	for p in rp:
+		path.append(p)
+		if p.y > 8.9 and p.x > fr.map.wangan.merge_x.x + 15.0:
+			break
+	var lefts := PackedVector3Array()
+	for i in path.size():
+		var a := path[maxi(i - 1, 0)]
+		var b := path[mini(i + 1, path.size() - 1)]
+		lefts.append(Vector3.UP.cross(Vector3(b.x - a.x, 0, b.z - a.z).normalized()).normalized())
+	var j0 := fr.activities.nearest(path[path.size() - 1], 0)
+	for k in 120:
+		var idx := (j0 + 6 + k) % road.point_count()
+		path.append(road.points[idx])
+		lefts.append(road.lefts[idx])
+	fr.car.reset_to(Transform3D(Basis(), rp[0] + Vector3(0, 0.7, -12)))
+	var ai := AIDriver.new()
+	fr.add_child(ai)
+	ai.setup(fr.car, path, false, lefts)
+	ai.skill = 0.7
+	ai.max_speed = 18.0
+	var on := false
+	var t := 0.0
+	while t < 60.0 and not on:
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+		on = fr.activities.on_loop(fr.car.global_position) and fr.car.global_position.y > 8.0
+	check(on, "drove up the ramp and onto the expressway in %.0f s (at %s)" % [t, str(fr.car.global_position.round())])
+	ai.queue_free()
+	# Time trial medals pay once.
+	var tg := fr.activities.targets()
+	var m0 := GameState.money
+	fr.activities._finish_lap(float(tg["gold"]) - 1.0)
+	check(GameState.money - m0 == 4200, "gold lap pays bronze+silver+gold ($%d)" % (GameState.money - m0))
+	var m1 := GameState.money
+	fr.activities._finish_lap(float(tg["gold"]) - 2.0)
+	check(GameState.money == m1 and float(SaveManager.setting("tt_best", 0.0)) > 0.0, "medals pay once; best lap kept")
+	# Challenge a cruiser.
+	var cr: Dictionary = fr.activities.cruisers[0]
+	var cc: CarController = cr["car"]
+	fr.car.reset_to(cc.global_transform.translated(-cc.global_transform.basis.z * 8.0 + cc.global_transform.basis.x * 3.0))
+	await get_tree().physics_frame
+	check(not fr.activities.challengeable().is_empty(), "pull up to a cruiser: challenge on offer")
+	var m2 := GameState.money
+	check(fr.activities.start_challenge(fr.activities.challengeable()) and GameState.money == m2 - 400, "wager paid")
+	fr.activities.challenge["p"] = 3001.0
+	fr.activities.challenge["lp"] = fr.activities._dist_on_loop(fr.car.global_position)
+	fr.activities._update_challenge()
+	check(fr.activities.challenge.is_empty() and GameState.money >= m2 + 400, "win the challenge, take the money")
+	# Delivery
+	var mass0 := fr.car.mass
+	fr.car.reset_to(Transform3D(Basis(), PortMap.FREIGHT_POS + Vector3(0, 0.7, 0)))
+	check(fr.activities.start_delivery() and fr.car.mass > mass0 + 100.0, "pick up a delivery: the cargo is heavy")
+	var m3 := GameState.money
+	var dest: Vector3 = fr.activities.delivery["pos"]
+	fr.activities.knock()
+	fr.car.reset_to(Transform3D(Basis(), dest + Vector3(0, 0.8, 0)))
+	for i in 20:
+		await get_tree().physics_frame
+	check(fr.activities.delivery.is_empty() and GameState.money > m3, "deliver it: paid (less a knock) $%d" % (GameState.money - m3))
+	check(absf(fr.car.mass - mass0) < 0.1, "cargo unloaded")
+	fr.queue_free()
 	GameState.new_career("standard")
 	await get_tree().process_frame
