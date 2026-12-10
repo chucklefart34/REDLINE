@@ -84,6 +84,7 @@ jobs:
   ios:
     needs: test
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -137,7 +138,9 @@ jobs:
           path: Redline-unsigned.ipa
 
   release:
+    # Publish even if the macOS queue fails, so the Windows build always ships.
     needs: [windows, ios]
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -156,6 +159,8 @@ jobs:
 
             - **Redline.exe**: Windows 64-bit, single file. Windows SmartScreen may warn because it's unsigned; choose "More info" then "Run anyway".
             - **Redline-unsigned.ipa**: iOS, unsigned. Sideload with AltStore, Sideloadly or similar, which sign it with your own Apple ID.
+              (If the .ipa is missing, GitHub's macOS runners were busy; re-run the "ios" job from the Actions tab.)
+          fail_on_unmatched_files: false
           files: |
             dist/windows/Redline.exe
             dist/ios/Redline-unsigned.ipa
