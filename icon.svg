@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#0e0e12"/>
+  <path d="M152 700 A360 360 0 0 1 872 700" fill="none" stroke="#2a2a33" stroke-width="56" stroke-linecap="round"/>
+  <path d="M760 400 A360 360 0 0 1 872 700" fill="none" stroke="#e8352a" stroke-width="56" stroke-linecap="round"/>
+  <line x1="512" y1="700" x2="800" y2="430" stroke="#ff9a2e" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="512" cy="700" r="46" fill="#ff9a2e"/>
+  <text x="512" y="900" font-family="Arial, Helvetica, sans-serif" font-size="150" font-weight="900" fill="#f2f2f2" text-anchor="middle" letter-spacing="8">REDLINE</text>
+</svg>

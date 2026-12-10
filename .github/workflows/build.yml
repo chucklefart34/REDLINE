@@ -1,0 +1,161 @@
+name: Test & Build
+
+# Every push to main: run the simulation validator and Godot integration tests, then export
+# a Windows .exe and an unsigned iOS .ipa, and publish both as a GitHub Release.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_TAG: "4.3-stable"
+  TEMPLATE_DIR_NAME: "4.3.stable"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Simulation validator (Python mirror)
+        run: python3 tools/validate_sim.py
+
+      - name: Install Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_TAG}_linux.x86_64" /usr/local/bin/godot
+
+      - name: Import project
+        run: timeout 300 godot --headless --import || true
+
+      - name: Integration tests (drive, brake, steer, saves)
+        run: |
+          set -o pipefail
+          timeout 600 godot --headless res://tests/test_runner.tscn 2>&1 \
+            | grep -v -E 'Parameter "m" is null|mesh_storage.h' | tee test.log
+          grep -q "RESULT: ALL PASS" test.log
+
+  windows:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache export templates
+        id: tpl
+        uses: actions/cache@v4
+        with:
+          path: ~/tpl-linux
+          key: godot-${{ env.GODOT_TAG }}-windows-templates
+
+      - name: Download Windows template
+        if: steps.tpl.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o t.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -q t.tpz "templates/windows_release_x86_64.exe" "templates/windows_debug_x86_64.exe" "templates/version.txt"
+          mkdir -p ~/tpl-linux && mv templates/* ~/tpl-linux/
+
+      - name: Install Godot and templates
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_TAG}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${TEMPLATE_DIR_NAME}
+          cp ~/tpl-linux/* ~/.local/share/godot/export_templates/${TEMPLATE_DIR_NAME}/
+
+      - name: Export Windows
+        run: |
+          timeout 300 godot --headless --import || true
+          mkdir -p build/windows
+          timeout 600 godot --headless --export-release "Windows Desktop" build/windows/Redline.exe 2>&1 | grep -v -E 'savepack: step|mesh_storage|Parameter "m"' || true
+          test -s build/windows/Redline.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: build/windows/Redline.exe
+
+  ios:
+    needs: test
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache export templates
+        id: tpl
+        uses: actions/cache@v4
+        with:
+          path: ~/tpl-ios
+          key: godot-${{ env.GODOT_TAG }}-ios-templates
+
+      - name: Download iOS template
+        if: steps.tpl.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o t.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -q t.tpz "templates/ios.zip" "templates/version.txt"
+          mkdir -p ~/tpl-ios && mv templates/* ~/tpl-ios/
+
+      - name: Install Godot and templates
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_macos.universal.zip"
+          unzip -q godot.zip
+          TPL="$HOME/Library/Application Support/Godot/export_templates/${TEMPLATE_DIR_NAME}"
+          mkdir -p "$TPL"
+          cp ~/tpl-ios/* "$TPL/"
+          echo "GODOT=$PWD/Godot.app/Contents/MacOS/Godot" >> $GITHUB_ENV
+
+      - name: Export Xcode project
+        run: |
+          "$GODOT" --headless --import || true
+          mkdir -p build/ios
+          "$GODOT" --headless --export-release "iOS" build/ios/Redline.ipa 2>&1 | grep -v -E 'savepack: step|ADDING:|READ:|mesh_storage|Parameter "m"' || true
+          test -d build/ios/Redline.xcodeproj
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project build/ios/Redline.xcodeproj -scheme Redline \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build/ios/out" build | tail -40
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/ios/out/Redline.app ipa/Payload/
+          cd ipa && zip -qry ../Redline-unsigned.ipa Payload
+          ls -la ../Redline-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: Redline-unsigned.ipa
+
+  release:
+    needs: [windows, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: REDLINE build ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Automated build of ${{ github.sha }}.
+            ${{ github.event.head_commit.message }}
+
+            - **Redline.exe**: Windows 64-bit, single file. Windows SmartScreen may warn because it's unsigned; choose "More info" then "Run anyway".
+            - **Redline-unsigned.ipa**: iOS, unsigned. Sideload with AltStore, Sideloadly or similar, which sign it with your own Apple ID.
+          files: |
+            dist/windows/Redline.exe
+            dist/ios/Redline-unsigned.ipa

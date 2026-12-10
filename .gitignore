@@ -1,0 +1,6 @@
+.godot/
+*.import
+!icon.svg.import
+build/
+export/
+__pycache__/
