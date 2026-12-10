@@ -12,6 +12,12 @@ var spawn := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-100, 0.7, 0))
 var lamp_heads: Array[Vector3] = []
 var rng := RandomNumberGenerator.new()
 var _collide := MeshKit.new()
+## Drive-in locations: id -> {name, pos, radius, exit (Transform3D), cars_root}
+var locations := {}
+var _dealer_cars: Node3D
+var _lot_cars: Node3D
+const DEALER_POS := Vector3(0, 0, 215)
+const LOT_POS := Vector3(330, 0, -75)
 
 
 func _ready() -> void:
@@ -28,6 +34,8 @@ func _ready() -> void:
 	_warehouses()
 	_parking_structure(Vector3(260, 0, -180))
 	_quay()
+	_dealership()
+	_used_lot()
 	_perimeter()
 	_skyline()
 	_build_lamps()
@@ -261,3 +269,222 @@ func _skyline() -> void:
 		var w := rng.randf_range(15.0, 45.0)
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * PI) * Basis.from_scale(Vector3(w, h, w)), p + Vector3.UP * h * 0.5))
 	add_child(Art.multimesh(Art.box_mesh(Vector3.ONE), xf, Art.building_material()))
+
+
+
+# --- Drive-in locations --------------------------------------------------------------------
+
+func _marker(pos: Vector3, radius: float, title: String, color: Color) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius - 0.25
+	tm.outer_radius = radius
+	tm.rings = 48
+	ring.mesh = tm
+	ring.scale = Vector3(1, 0.05, 1)
+	ring.position = pos + Vector3.UP * 0.05
+	ring.material_override = Art.emissive("marker_" + title, color, 4.0)
+	add_child(ring)
+	var l := Label3D.new()
+	l.text = title
+	l.font = UITheme.font_heading()
+	l.font_size = 140
+	l.pixel_size = 0.01
+	l.modulate = color
+	l.outline_size = 8
+	l.outline_modulate = Color(0, 0, 0, 0.8)
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	l.no_depth_test = false
+	l.position = pos + Vector3.UP * 4.0
+	add_child(l)
+
+
+func _label(text: String, pos: Vector3, size: int, color: Color, yaw: float = 0.0) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UITheme.font_heading()
+	l.font_size = size
+	l.pixel_size = 0.01
+	l.modulate = color
+	l.outline_size = 6
+	l.outline_modulate = Color(0, 0, 0, 0.7)
+	l.position = pos
+	l.rotation.y = yaw
+	add_child(l)
+	return l
+
+
+func _dealership() -> void:
+	var c := DEALER_POS
+	var white := Art.mat("dealer_wall", Color(0.82, 0.83, 0.85), 0.1, 0.6)
+	var size := Vector3(64, 9, 26)
+	# Walls (back + sides), roof, polished floor, glass front facing the road (-Z).
+	for spec: Array in [[Vector3(size.x, size.y, 0.5), Vector3(0, size.y * 0.5, size.z * 0.5)],
+			[Vector3(0.5, size.y, size.z), Vector3(size.x * 0.5, size.y * 0.5, 0)], [Vector3(0.5, size.y, size.z), Vector3(-size.x * 0.5, size.y * 0.5, 0)],
+			[Vector3(size.x + 2, 0.6, size.z + 2), Vector3(0, size.y + 0.3, 0)]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Art.box_mesh(spec[0])
+		mi.material_override = white
+		mi.position = c + (spec[1] as Vector3)
+		add_child(mi)
+	_box_collider(c + Vector3(0, size.y * 0.5, 0), size)
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.mesh = Art.box_mesh(Vector3(size.x - 1, 0.1, size.z - 1))
+	floor_mi.material_override = Art.mat("showroom_floor", Color(0.9, 0.9, 0.92), 0.2, 0.08)
+	floor_mi.position = c + Vector3(0, 0.05, 0)
+	add_child(floor_mi)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.55, 0.75, 0.9, 0.18)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.metallic = 0.8
+	glass.roughness = 0.05
+	var front := MeshInstance3D.new()
+	front.mesh = Art.box_mesh(Vector3(size.x, size.y - 1.0, 0.1))
+	front.material_override = glass
+	front.position = c + Vector3(0, (size.y - 1.0) * 0.5, -size.z * 0.5)
+	add_child(front)
+	for k in 3:
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.95, 0.97, 1.0)
+		l.light_energy = 4.0
+		l.omni_range = 28.0
+		l.position = c + Vector3(-20 + k * 20, 7.5, 0)
+		add_child(l)
+		var tube := MeshInstance3D.new()
+		tube.mesh = Art.box_mesh(Vector3(10, 0.15, 0.6))
+		tube.material_override = Art.emissive("showroom_tube", Color(0.95, 0.97, 1.0), 6.0)
+		tube.position = c + Vector3(-20 + k * 20, 8.6, 0)
+		add_child(tube)
+	_label("BAYSIDE MOTORS", c + Vector3(0, size.y + 2.2, -size.z * 0.5), 420, Color(1.0, 0.82, 0.55), PI)
+	_label("HOSHINO · AKIRA · KUROGANE", c + Vector3(0, size.y + 0.9, -size.z * 0.5 - 0.3), 160, Color(0.85, 0.9, 1.0), PI)
+	# Forecourt
+	var fc := MeshInstance3D.new()
+	fc.mesh = Art.box_mesh(Vector3(70, 0.04, 40))
+	fc.material_override = Art.mat("forecourt", Color(0.25, 0.25, 0.26), 0.0, 0.5)
+	fc.position = c + Vector3(0, 0.02, -size.z * 0.5 - 20)
+	add_child(fc)
+	var entry := c + Vector3(0, 0, -size.z * 0.5 - 14)
+	_marker(entry, 7.0, "DEALERSHIP", Color(1.0, 0.75, 0.3))
+	_dealer_cars = Node3D.new()
+	add_child(_dealer_cars)
+	locations["dealer"] = {"name": "Bayside Motors", "pos": entry, "radius": 8.0,
+		"exit": Transform3D(Basis(Vector3.UP, PI), entry + Vector3(0, 0.7, -10)), "cars": _dealer_cars}
+
+
+func _used_lot() -> void:
+	var c := LOT_POS
+	var gravel := MeshInstance3D.new()
+	gravel.mesh = Art.box_mesh(Vector3(72, 0.05, 52))
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.36, 0.32, 0.26)
+	gm.albedo_texture = Art.noise_texture()
+	gm.uv1_triplanar = true
+	gm.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	gm.roughness = 1.0
+	gravel.material_override = gm
+	gravel.position = c + Vector3(0, 0.025, 0)
+	add_child(gravel)
+	var fence := MeshKit.new()
+	var half := Vector2(36, 26)
+	var corners := [c + Vector3(-half.x, 0, -half.y), c + Vector3(half.x, 0, -half.y), c + Vector3(half.x, 0, half.y), c + Vector3(-half.x, 0, half.y)]
+	for i in 4:
+		var a: Vector3 = corners[i]
+		var b: Vector3 = corners[(i + 1) % 4]
+		if i == 2:
+			# North side faces the road: leave a gate in the middle.
+			var mid := (a + b) * 0.5
+			for seg: Array in [[a, mid + (a - mid).normalized() * 7.0], [mid + (b - mid).normalized() * 7.0, b]]:
+				_fence_seg(fence, seg[0], seg[1], c)
+		else:
+			_fence_seg(fence, a, b, c)
+	add_child(fence.instance(Art.fence_material()))
+	# Office cabin with a lit window, bunting, sign.
+	var cabin := MeshInstance3D.new()
+	cabin.mesh = Art.box_mesh(Vector3(8, 3, 5))
+	cabin.material_override = Art.mat("cabin", Color(0.75, 0.72, 0.62), 0.0, 0.8)
+	cabin.position = c + Vector3(26, 1.5, -18)
+	add_child(cabin)
+	_box_collider(c + Vector3(26, 1.5, -18), Vector3(8, 3, 5))
+	var win := MeshInstance3D.new()
+	win.mesh = Art.box_mesh(Vector3(3, 1.2, 0.05))
+	win.material_override = Art.emissive("cabin_window", Color(1.0, 0.85, 0.55), 3.0)
+	win.position = c + Vector3(26, 1.7, -15.47)
+	add_child(win)
+	var cols := [Color(0.9, 0.1, 0.1), Color(1.0, 0.85, 0.1), Color(0.1, 0.4, 0.9), Color(0.1, 0.7, 0.3)]
+	var flags: Array[Transform3D] = []
+	var fcols: Array[Color] = []
+	for k in 36:
+		var t := float(k) / 35.0
+		var x := lerpf(-half.x, half.x, t)
+		flags.append(Transform3D(Basis(Vector3.FORWARD, PI * 0.25), c + Vector3(x, 4.2 - 0.6 * sin(t * PI * 3.0), half.y)))
+		fcols.append(cols[k % cols.size()])
+	var fm := StandardMaterial3D.new()
+	fm.vertex_color_use_as_albedo = true
+	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	add_child(Art.multimesh(Art.box_mesh(Vector3(0.5, 0.5, 0.02)), flags, fm, fcols))
+	_label("HONEST KENJI'S USED CARS", c + Vector3(0, 6.5, half.y), 300, Color(1.0, 0.9, 0.3), PI)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Art.SODIUM
+	lamp.light_energy = 3.0
+	lamp.omni_range = 40.0
+	lamp.position = c + Vector3(0, 9, 0)
+	add_child(lamp)
+	var entry := c + Vector3(0, 0, half.y - 8)
+	_marker(entry, 6.0, "USED CARS", Color(1.0, 0.9, 0.3))
+	_lot_cars = Node3D.new()
+	add_child(_lot_cars)
+	locations["lot"] = {"name": "Honest Kenji's Used Cars", "pos": entry, "radius": 7.0,
+		"exit": Transform3D(Basis(), c + Vector3(0, 0.7, half.y + 6)), "cars": _lot_cars}
+
+
+func _fence_seg(kit: MeshKit, a: Vector3, b: Vector3, centre: Vector3) -> void:
+	var seg_len := a.distance_to(b)
+	var inward := (centre - (a + b) * 0.5)
+	inward.y = 0.0
+	inward = inward.normalized()
+	kit.quad(a, b, b + Vector3.UP * 2.2, a + Vector3.UP * 2.2, inward, inward, inward, inward,
+		Vector2(0, 7.3), Vector2(seg_len / 0.3, 7.3), Vector2(seg_len / 0.3, 0), Vector2(0, 0))
+	_box_collider((a + b) * 0.5 + Vector3.UP * 1.1, Vector3(0.2, 2.2, seg_len), atan2(b.x - a.x, b.z - a.z))
+
+
+## Park the dealer's stock in the showroom (static displays, no physics).
+func populate_dealer(stock: Array) -> void:
+	for ch in _dealer_cars.get_children():
+		ch.queue_free()
+	for i in stock.size():
+		var e: Dictionary = stock[i]
+		var b := VehicleBuild.from_dict(e["build"])
+		var cd := CarDisplay.create(b, false)
+		var x := -24.0 + 16.0 * float(i)
+		cd.position = DEALER_POS + Vector3(x, 0.1, 2.0)
+		cd.rotation.y = PI + 0.5
+		_dealer_cars.add_child(cd)
+		var lock := "" if bool(e["unlocked"]) else "\nREP %d NEEDED" % int(e["rep_needed"])
+		var l := _label("%s\n%s%s" % [b.display_name(), UITheme.money(int(e["price"])), lock], DEALER_POS + Vector3(x, 3.2, -4.0), 90, Color(1, 1, 1) if bool(e["unlocked"]) else Color(1, 0.5, 0.4), PI)
+		l.reparent(_dealer_cars)
+
+
+func populate_lot(offers: Array) -> void:
+	for ch in _lot_cars.get_children():
+		ch.queue_free()
+	for i in offers.size():
+		var e: Dictionary = offers[i]
+		var b := VehicleBuild.from_dict(e["build"])
+		var cd := CarDisplay.create(b, false)
+		var x := -27.0 + 14.0 * float(i)
+		cd.position = LOT_POS + Vector3(x, 0.05, -8.0)
+		cd.rotation.y = PI * 0.92
+		_lot_cars.add_child(cd)
+		var l := _label(UITheme.money(int(e["price"])), LOT_POS + Vector3(x, 2.4, -6.0), 110, Color(1.0, 0.95, 0.4), PI)
+		l.reparent(_lot_cars)
+
+
+func display_car(location: String, index: int) -> Node3D:
+	var root: Node3D = locations[location]["cars"]
+	var k := 0
+	for ch in root.get_children():
+		if ch is CarDisplay:
+			if k == index:
+				return ch
+			k += 1
+	return null

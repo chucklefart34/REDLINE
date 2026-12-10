@@ -19,6 +19,11 @@ func _ready() -> void:
 	await _test_damage_and_loss()
 	await _test_race_loop()
 	await _test_screens()
+	await _test_lineup()
+	await _test_powertrain()
+	await _test_tyres_brakes_arb()
+	await _test_engine_bay()
+	await _test_dealership()
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -312,7 +317,7 @@ func _test_screens() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
-	for s in ["menu", "garage", "events", "lot", "settings", "results"]:
+	for s in ["menu", "garage", "events", "settings", "results", "controls"]:
 		main.goto(s)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -346,5 +351,208 @@ func _test_save_roundtrip() -> void:
 	GameState.load_state()
 	check(GameState.money == 4321 and GameState.difficulty == "hardcore", "money and difficulty persist")
 	check(GameState.build != null and GameState.build.part_id("camshaft") == "orochi_cam_264", "car and parts persist")
+	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+
+func _test_lineup() -> void:
+	for vid: String in PartsDatabase.vehicles.keys():
+		var b := VehicleBuild.create_stock(vid)
+		for slot: String in b.installed.keys():
+			b.installed[slot]["condition"] = 1.0
+		var s := VehicleSpec.from_build(b)
+		var crit := 0
+		for n: Dictionary in s.notes:
+			crit += 1 if int(n["severity"]) == 2 else 0
+		check(s.drivable and crit == 0, "%s: drivable, no critical issues (%d hp, %d kg)" % [vid, int(s.engine.peak_hp()), int(s.mass_kg)])
+		var fr := _drive_session(b)
+		var car := fr.car
+		for i in 60:
+			await get_tree().physics_frame
+		var start := car.global_position
+		car.ai_throttle = 1.0
+		for i in 480:
+			await get_tree().physics_frame
+		var moved := (car.global_position - start).dot(car.global_transform.basis.z)
+		check(moved > 20.0 and car.pt.running, "%s drives (%.0f m in 4 s, %s)" % [vid, moved, String(b.def.get("layout", ""))])
+		fr.queue_free()
+		await get_tree().process_frame
+
+
+func _test_powertrain() -> void:
+	var fr := _drive_session(_fresh_build())
+	var car := fr.car
+	for i in 60:
+		await get_tree().physics_frame
+	check(car.pt.running and absf(car.pt.rpm - EngineModel.IDLE_RPM) < 250.0, "engine idles in gear at standstill (auto clutch) (%.0f rpm)" % car.pt.rpm)
+	car.ai_throttle = 0.6
+	var min_rpm := 9999.0
+	for i in 240:
+		await get_tree().physics_frame
+		min_rpm = minf(min_rpm, car.pt.rpm)
+	check(min_rpm > 600.0 and car.speed_ms > 3.0, "auto clutch launches without bogging (min %.0f rpm)" % min_rpm)
+	# Downshift rev-match: rpm should rise toward the lower gear's speed during the shift.
+	car.set_auto(false)
+	car.ai_throttle = 1.0
+	while car.pt.gear < 3:
+		if car.pt.rpm > 6500.0 and not car.pt.shifting():
+			car.pt.request_shift(car.pt.gear + 1)
+		await get_tree().physics_frame
+	car.ai_throttle = 0.0
+	while car.pt.rpm > 3600.0:
+		await get_tree().physics_frame
+	var before := car.pt.rpm
+	car.pt.request_shift(2)
+	var peak := before
+	for i in 60:
+		await get_tree().physics_frame
+		peak = maxf(peak, car.pt.rpm)
+	check(car.pt.gear == 2 and peak > before + 500.0, "downshift blips to match revs (%.0f -> %.0f rpm)" % [before, peak])
+	# Manual clutch pedal: dumping the clutch at a standstill without throttle stalls the engine.
+	car.reset_to(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-380, 0.7, 0)))
+	for i in 30:
+		await get_tree().physics_frame
+	car.set_auto(false)
+	car.pt.clutch_pedal = 1.0
+	car.pt.select_gear(1)
+	car.pt.clutch_pedal = 0.0
+	car.ai_throttle = 0.0
+	for i in 60:
+		car.pt.clutch_pedal = 0.0
+		car.pt.step(1.0 / 120.0, 0.0, 0.0, 0.0, 1.0, false)
+	check(not car.pt.running, "manual clutch: dumping it at standstill stalls the engine")
+	car.pt.clutch_pedal = 1.0
+	car.pt.step(1.0 / 120.0, 0.0, 0.0, 0.0, 1.0, false)
+	check(car.pt.running, "pressing the clutch restarts the engine")
+	car.pt.clutch_pedal = 0.0
+	check(not car.pt.select_gear(3), "H-shifter: changing gear without the clutch grinds (refused)")
+	car.pt.clutch_pedal = -1.0
+	fr.queue_free()
+	await get_tree().process_frame
+
+
+func _test_tyres_brakes_arb() -> void:
+	var b := _fresh_build()
+	b.install("tires", "gripline_rcomp_205_50_15")
+	b.install("wheels", "stancelab_mesh_15x7")
+	var fr := _drive_session(b)
+	var car := fr.car
+	await get_tree().physics_frame
+	car.tyre_c = Vector2(30, 30)
+	var cold := car._tyre_grip(30.0)
+	var warm := car._tyre_grip(92.0)
+	check(cold < warm - 0.1, "R-comps grip far less cold (%.2f) than warm (%.2f)" % [cold, warm])
+	car.speed_ms = 30.0
+	car.brake_input = 1.0
+	for i in 600:
+		car._update_brakes(1.0 / 120.0)
+	check(car.brake_c > 300.0, "hard braking heats the brakes (%.0f C)" % car.brake_c)
+	car.brake_c = 600.0
+	car._update_brakes(0.0)
+	check(car.brake_fade > 0.1, "overheated organic pads fade (%.0f%% loss)" % (car.brake_fade * 100.0))
+	fr.queue_free()
+	await get_tree().process_frame
+	# Anti-roll bars: stiffer bars = less body roll in the same steady turn.
+	var rolls: Array[float] = []
+	for bars in ["kestrel_sway_oem", "stancelab_sway_adj"]:
+		var rb := _fresh_build()
+		rb.install("sway_bars", bars)
+		var f2 := _drive_session(rb)
+		var c2 := f2.car
+		c2.reset_to(Transform3D(Basis(), Vector3(0, 0.7, 50)))
+		for i in 60:
+			await get_tree().physics_frame
+		c2.ai_throttle = 0.5
+		for i in 240:
+			await get_tree().physics_frame
+		c2.ai_steer = 0.6
+		c2.ai_throttle = 0.35
+		var roll_sum := 0.0
+		for i in 240:
+			await get_tree().physics_frame
+			if i > 120:
+				roll_sum += absf(c2.global_transform.basis.x.y)
+		rolls.append(roll_sum / 120.0)
+		f2.queue_free()
+		await get_tree().process_frame
+	check(rolls[1] < rolls[0] * 0.95, "stiffer anti-roll bars reduce body roll (%.4f -> %.4f)" % [rolls[0], rolls[1]])
+
+
+func _test_engine_bay() -> void:
+	var b := _fresh_build()
+	var cd := CarDisplay.create(b)
+	add_child(cd)
+	await get_tree().process_frame
+	check(cd.bay.slots.has("head") and cd.bay.slots.has("radiator") and cd.bay.slots.has("injectors"), "engine bay shows head, radiator, injectors")
+	var piston: MeshInstance3D = cd.bay.slots["pistons"][0]
+	check(not piston.visible, "internals hidden normally")
+	cd.bay.highlight("pistons")
+	check(piston.visible and piston.material_overlay != null, "selecting pistons shows them in x-ray, highlighted")
+	cd.body.open_hood(true, false)
+	check(cd.body.hood_pivot.rotation.x > 1.0, "hood opens")
+	var stock_col: Color = (cd.bay.slots["head"][0] as MeshInstance3D).material_override.albedo_color
+	cd.queue_free()
+	b.install("head", "sakai_head_ported")
+	var cd2 := CarDisplay.create(b)
+	add_child(cd2)
+	var new_col: Color = (cd2.bay.slots["head"][0] as MeshInstance3D).material_override.albedo_color
+	check(new_col.v > stock_col.v + 0.1, "ported head looks different (polished) after the swap")
+	var worn := _fresh_build()
+	worn.installed["radiator"]["condition"] = 0.1
+	var cd3 := CarDisplay.create(worn)
+	add_child(cd3)
+	var wc: Color = (cd3.bay.slots["radiator"][0] as MeshInstance3D).material_override.albedo_color
+	var nc: Color = (cd2.bay.slots["radiator"][0] as MeshInstance3D).material_override.albedo_color
+	check(wc.v < nc.v, "a worn radiator looks corroded")
+	cd3.bay.show_wear(true)
+	check((cd3.bay.slots["radiator"][0] as MeshInstance3D).material_overlay != null, "wear check flags parts that need replacing")
+	for vid: String in PartsDatabase.vehicles.keys():
+		var vd := CarDisplay.create(VehicleBuild.create_stock(vid))
+		add_child(vd)
+		check(vd.bay.slots.size() > 12, "%s engine bay builds (%d part groups)" % [vid, vd.bay.slots.size()])
+		vd.queue_free()
+	cd2.queue_free()
+	cd3.queue_free()
+	check(UITheme.font_heading() != ThemeDB.fallback_font, "custom heading font loads")
+	await get_tree().process_frame
+
+
+func _test_dealership() -> void:
+	GameState.new_career("standard")
+	var stock := GameState.dealer_stock()
+	check(stock.size() == PartsDatabase.vehicles.size(), "dealer lists every model")
+	var locked := 0
+	for e: Dictionary in stock:
+		locked += 0 if bool(e["unlocked"]) else 1
+	check(locked >= 2, "higher-tier models are locked at 0 reputation (%d locked)" % locked)
+	# On foot at the used lot: buying spawns the car there.
+	var fr := FreeRoamSession.new()
+	add_child(fr)
+	fr.start_free_roam(null, true)
+	await get_tree().process_frame
+	check(fr.on_foot and fr._shop != null, "no car: start on foot with the used lot open")
+	var offer: Dictionary = GameState.lot_offers[0]
+	var err := fr.buy("lot", offer)
+	await get_tree().process_frame
+	check(err == "" and fr.car != null and GameState.build != null, "buying at the lot spawns your new car")
+	check(fr.car.global_position.distance_to(fr.map.locations["lot"]["exit"].origin) < 3.0, "new car waits at the lot exit")
+	# Trade-in at the dealer for the cheapest unlocked model.
+	GameState.money = 20000
+	var first: Dictionary = GameState.dealer_stock()[0]
+	var credit := Economy.car_value(GameState.build)
+	var m0 := GameState.money
+	err = fr.buy("dealer", first)
+	await get_tree().process_frame
+	check(err == "", "dealer purchase with trade-in")
+	check(GameState.money == m0 + credit - int(first["price"]), "trade-in credit applied (%s)" % UITheme.money(credit))
+	check(String(GameState.history[0].get("outcome", "")).begins_with("Traded in"), "old run ends as traded in")
+	# Driving into the marker shows the prompt.
+	fr.car.reset_to(Transform3D(Basis(), fr.map.locations["dealer"]["pos"] + Vector3.UP * 0.7))
+	for i in 30:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	check(fr._near == "dealer", "pulling into the dealership marker offers to enter")
+	fr.queue_free()
 	GameState.new_career("standard")
 	await get_tree().process_frame

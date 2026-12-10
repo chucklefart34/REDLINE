@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UITheme.font_heading()
 	var m := UIManager.safe_margins()
 	if race_info != "":
 		var y := float(m["top"]) + 34.0

@@ -94,6 +94,7 @@ class Engine:
         self.flow_hp = soft_min([b.stat(s, "airflow_hp", 150) for s in
                                  ["head", "intake_manifold", "throttle_body", "exhaust_manifold", "exhaust"]], 6.0)
         self.tunable = b.stat("ecu", "tunable", 0) > 0.5
+        self.aware = self.tunable or b.stat("ecu", "boost_aware", 0) > 0.5
         ecu_lim = b.stat("ecu", "rev_limit", 7000)
         if self.tunable:
             ecu_lim = min(max(b.tune.get("rev_limit", ecu_lim), 4000), ecu_lim)
@@ -158,7 +159,7 @@ class Engine:
         rpm = min(max(rpm, IDLE_RPM * 0.5), self.rev_limit)
         pr = 1 + self.boost_at(rpm) * frac
         dens = pr * INLET_K / (INLET_K + self.charge_heat(pr))
-        fr = self.fuel_ratio / pr if (pr > 1 and not self.tunable) else self.fuel_ratio
+        fr = self.fuel_ratio / pr if (pr > 1 and not self.aware) else self.fuel_ratio
         k = self.knock(pr)
         kf = 1.0 if k <= KNOCK_LIMIT else 1 - min(0.3, (k - KNOCK_LIMIT) * 0.1)
         kw = self.raw_kw(rpm, fr) * dens * kf
@@ -181,7 +182,7 @@ class Engine:
                 self.pp, self.ppr = kw, rpm
             self.kpeak = max(self.kpeak, self.knock(1 + self.boost_at(rpm)))
             rpm += 50
-        self.detonation = self.kpeak > KNOCK_LIMIT and not self.tunable
+        self.detonation = self.kpeak > KNOCK_LIMIT and not self.aware
 
 
 def tire_radius(b):
@@ -198,7 +199,8 @@ def accel_test(b, verbose=False):
     mu = b.stat("tires", "grip", 0.9) * (0.75 + 0.25 * b.cond("tires"))
     clutch = b.stat("clutch", "capacity_nm", 180) * (0.7 + 0.3 * b.cond("clutch"))
     cda = b.v["drag_cd"] * b.v["frontal_area"]
-    rear_static = 1 - b.v["front_weight_fraction"]
+    ff = b.v.get("layout") == "FF"
+    drive_static = b.v["front_weight_fraction"] if ff else 1 - b.v["front_weight_fraction"]
     dt, v, t, gear, shift = 0.005, 0.0, 0.0, 0, 0.0
     t100 = None
     top = 0
@@ -214,8 +216,9 @@ def accel_test(b, verbose=False):
             tq = min(e.torque(min(rpm, e.rev_limit)), clutch)
             force = tq * ratios[gear] * fd * 0.88 / r
         accel_guess = force / m
-        rear_load = m * 9.81 * rear_static + m * accel_guess * b.v["cg_height"] / b.v["wheelbase"]
-        force = min(force, mu * rear_load)
+        transfer = m * accel_guess * b.v["cg_height"] / b.v["wheelbase"]
+        drive_load = m * 9.81 * drive_static + (-transfer if ff else transfer)
+        force = min(force, mu * drive_load)
         drag = 0.5 * 1.225 * cda * v * v + 0.013 * m * 9.81
         v += (force - drag) / m * dt
         t += dt
@@ -367,6 +370,19 @@ def main():
     check(Engine(lim).rev_limit == 7000, "tunable ECU honours a lower tuned rev limit")
     lim.tune["rev_limit"] = 9999
     check(Engine(lim).rev_limit == 7600, "tuned rev limit can't exceed the mechanical limit (springs)")
+
+    print("\n== Car line-up ==")
+    for vid, lo_hp, hi_hp, lo_t, hi_t in [("hoshino_mira_89", 95, 125, 8.0, 10.5), ("akira_vesper_91", 180, 225, 6.0, 8.0),
+                                          ("kurogane_strada_93", 255, 305, 5.5, 7.5)]:
+        cb = Build(vid)
+        for sl in cb.installed: cb.installed[sl]["condition"] = 1.0
+        ce = Engine(cb)
+        ct, ctop = accel_test(cb)
+        print(f"  {vid}: {ce.pp*HP_PER_KW:.0f} hp, {ce.pt:.0f} Nm, {cb.mass():.0f} kg, 0-100 {ct:.1f} s, top {ctop:.0f} km/h, knock {ce.kpeak:.1f}, detonation {ce.detonation}")
+        check(lo_hp <= ce.pp * HP_PER_KW <= hi_hp, f"{vid} power in range")
+        check(lo_t <= ct <= hi_t, f"{vid} 0-100 in range")
+        check(not ce.detonation, f"{vid} factory setup doesn't detonate")
+        check(ce.pt < ce.weakest, f"{vid} factory torque within internals' strength")
 
     print("\n== Fitment ==")
     n, bl, f = fitment(Build("hoshino_kestrel_87"))

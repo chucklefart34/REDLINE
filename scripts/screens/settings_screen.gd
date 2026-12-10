@@ -7,6 +7,7 @@ static var confirm_diff := ""
 
 func build_content() -> void:
 	header("SETTINGS", "menu")
+	content.add_child(UITheme.button("Controls · Xbox controller · Racing wheel setup", func() -> void: goto("controls"), 56))
 	_toggle("Automatic gearbox (portrait is always automatic)", "auto_transmission", true)
 	_toggle("Assists: traction control + ABS", "traction_control", true)
 	_toggle("Speed blur", "motion_blur", not OS.has_feature("mobile"))

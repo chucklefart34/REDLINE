@@ -37,7 +37,7 @@ func _draw() -> void:
 	var limit := car.spec.engine.rev_limit
 	var max_rpm := maxf(9000.0, ceilf((limit + 600.0) / 1000.0) * 1000.0)
 	_dial(tach_c, r, max_rpm / 1000.0, 1.0, 0.5, _shown_rpm / 1000.0, limit / 1000.0, "x1000r/min", 1.0)
-	var font := ThemeDB.fallback_font
+	var font := UITheme.font_body()
 	var g := car.gear_label()
 	var fs := int(r * 0.26)
 	var gw := font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -53,7 +53,7 @@ func _draw() -> void:
 
 
 func _dial(c: Vector2, r: float, max_v: float, major: float, minor: float, value: float, red_from: float, unit: String, _scale: float) -> void:
-	var font := ThemeDB.fallback_font
+	var font := UITheme.font_body()
 	draw_circle(c, r, FACE)
 	draw_arc(c, r - 1.0, 0.0, TAU, 64, Color(MINT, 0.25), 2.0, true)
 	if red_from > 0.0:

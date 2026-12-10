@@ -40,6 +40,7 @@ var flow_limiter := ""
 var fuel_hp := 0.0
 var fuel_ratio := 1.0           # fuel delivered / fuel the ECU thinks it's delivering
 var ecu_tunable := false
+var ecu_boost_aware := false      # factory turbo ECUs: boost fuelling + knock control, but not adjustable
 var rev_limit := 7000.0
 var rev_limit_source := ""
 var mech_rev_limit := 8000.0    # lowest mechanical limit (ECU excluded)
@@ -100,6 +101,7 @@ func configure(b: VehicleBuild) -> void:
 	flow_hp = _soft_min(flows, 6.0)
 
 	ecu_tunable = b.stat("ecu", "tunable", 0.0) > 0.5
+	ecu_boost_aware = ecu_tunable or b.stat("ecu", "boost_aware", 0.0) > 0.5
 	var ecu_limit := b.stat("ecu", "rev_limit", 7000.0)
 	if ecu_tunable:
 		ecu_limit = clampf(b.tune_value("rev_limit", ecu_limit), 4000.0, ecu_limit)
@@ -203,7 +205,7 @@ func torque_at(rpm: float, boost_frac: float = 1.0) -> float:
 	var pr := 1.0 + boost_at(rpm) * clampf(boost_frac, 0.0, 1.0)
 	var density := pr * INLET_K / (INLET_K + charge_heat(pr))
 	var fuel_r := fuel_ratio
-	if pr > 1.0 and not ecu_tunable:
+	if pr > 1.0 and not ecu_boost_aware:
 		fuel_r = fuel_ratio / pr   # stock ECU doesn't know about boost: same fuel, far more air
 	var kw := _raw_kw(rpm, fuel_r) * density * _knock_factor(pr)
 	kw = _soft_cap(kw, flow_hp * pr / HP_PER_KW, 8.0)
@@ -272,7 +274,7 @@ func _scan_curve() -> void:
 			peak_power_rpm = rpm
 		knock_index_peak = maxf(knock_index_peak, knock_index(1.0 + boost_at(rpm)))
 		rpm += 50.0
-	detonation = knock_index_peak > KNOCK_LIMIT and not ecu_tunable
+	detonation = knock_index_peak > KNOCK_LIMIT and not ecu_boost_aware
 
 
 ## Mechanic's inspection: explains, in plain language, what the build is doing and why.
@@ -332,7 +334,7 @@ func _inspect_boost(b: VehicleBuild) -> void:
 	var pr := 1.0 + boost_target
 	if induction == Induction.TURBO and b.stat("exhaust_manifold", "turbo_flange", 0.0) < 0.5:
 		_note(2, "exhaust_manifold", "There's nowhere to mount the turbo: it needs a turbo exhaust manifold with a flange.")
-	if not ecu_tunable:
+	if not ecu_boost_aware:
 		_note(2, "ecu", "The stock ECU has no idea there's boost. It meters fuel for %.0f%% of the air actually entering, so the engine runs dangerously lean under boost, and it can't pull timing when it knocks. A tunable ECU is mandatory with forced induction." % (100.0 / pr))
 	if detonation:
 		_note(2, "pistons", "DETONATION: at %.2f bar the knock index is %.1f (limit %.1f) and nothing is controlling it. The fuel-air mix explodes instead of burning: hammered pistons, broken ring lands." % [boost_target, knock_index_peak, KNOCK_LIMIT])

@@ -88,6 +88,44 @@ func buy_car(offer: Dictionary) -> bool:
 	return true
 
 
+## Buy a car (dealership or used lot). With trade_in, the current car's value counts toward the
+## price and its run ends as "Traded in".
+func purchase_car(build_dict: Dictionary, price: int, trade_in: bool) -> bool:
+	var credit := Economy.car_value(build) if (trade_in and build != null) else 0
+	if money + credit < price:
+		return false
+	if build != null:
+		if trade_in:
+			money += credit
+			_end_run("Traded in for %s" % UITheme.money(credit))
+		else:
+			return false
+	money -= price
+	build = VehicleBuild.from_dict(build_dict)
+	runs_started += 1
+	run = {"number": runs_started, "races": 0, "wins": 0, "earned": 0, "best": 99, "car": build.display_name()}
+	refresh_events()
+	refresh_lot()
+	save()
+	return true
+
+
+## Cars the dealership sells (clean, nearly new), with whether the player's reputation allows it.
+func dealer_stock() -> Array:
+	var out: Array = []
+	for vid: String in PartsDatabase.vehicles.keys():
+		var d := PartsDatabase.get_vehicle(vid)
+		var b := VehicleBuild.create_stock(vid)
+		for slot: String in b.installed.keys():
+			b.installed[slot]["condition"] = 0.96
+		b.mileage_km = 18000.0
+		var tier_req := int(d.get("tier", 0))
+		out.append({"build": b.to_dict(), "price": int(d.get("price", 5000)), "tier": tier_req,
+			"unlocked": tier() >= tier_req, "rep_needed": tier_req * REP_PER_TIER})
+	out.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return int(a["price"]) < int(c["price"]))
+	return out
+
+
 func sell_car() -> int:
 	if build == null:
 		return 0

@@ -59,7 +59,7 @@ static func live_tick(car: CarController, delta: float, rng: RandomNumberGenerat
 	var pr := 1.0 + car.boost_bar
 	var full_load := car.throttle > 0.7
 	# Detonation: knocking with no knock control hammers the pistons.
-	if full_load and e.induction != EngineModel.Induction.NA and not e.ecu_tunable and e.knock_index(pr) > EngineModel.KNOCK_LIMIT:
+	if full_load and e.induction != EngineModel.Induction.NA and not e.ecu_boost_aware and e.knock_index(pr) > EngineModel.KNOCK_LIMIT:
 		_hurt(b, "pistons", 0.05 * delta * m)
 		if b.condition("pistons") <= Economy.DESTROYED:
 			_hurt(b, "block", 0.4)

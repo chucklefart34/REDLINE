@@ -4,7 +4,9 @@ extends Node3D
 ## height and fitment (lowering, wheel size and offset all show). Drag to orbit the camera.
 
 var cam: ChaseCamera
-var display: Node3D
+var display: CarDisplay
+var hood_open := false
+var _focus_target := Vector3.ZERO
 var _anchor: Node3D
 var _dragging := false
 
@@ -22,25 +24,25 @@ func _ready() -> void:
 	floor_m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 	floor_m.roughness = 0.35
 	floor_m.metallic = 0.1
-	_box(Vector3(14, 0.2, 12), Vector3(0, -0.1, 0), floor_m)
+	_box(Vector3(22, 0.2, 20), Vector3(0, -0.1, 0), floor_m)
 	var wall := Art.mat("garage_wall", Color(0.34, 0.33, 0.31), 0.0, 0.95)
-	_box(Vector3(14, 5, 0.3), Vector3(0, 2.5, -6), wall)
-	_box(Vector3(0.3, 5, 12), Vector3(-7, 2.5, 0), wall)
-	_box(Vector3(0.3, 5, 12), Vector3(7, 2.5, 0), wall)
-	_box(Vector3(14, 0.3, 12), Vector3(0, 5.1, 0), Art.mat("garage_ceiling", Color(0.18, 0.18, 0.18), 0.0, 1.0))
+	_box(Vector3(22, 5.5, 0.3), Vector3(0, 2.75, -10), wall)
+	_box(Vector3(0.3, 5.5, 20), Vector3(-11, 2.75, 0), wall)
+	_box(Vector3(0.3, 5.5, 20), Vector3(11, 2.75, 0), wall)
+	_box(Vector3(22, 0.3, 20), Vector3(0, 5.6, 0), Art.mat("garage_ceiling", Color(0.18, 0.18, 0.18), 0.0, 1.0))
 	# Roller door half open at the front, sodium street light spilling in.
-	_box(Vector3(5.5, 2.2, 0.15), Vector3(0, 3.9, 6), Art.mat("door", Color(0.45, 0.46, 0.47), 0.5, 0.5))
-	_box(Vector3(4.2, 5, 0.3), Vector3(-4.9, 2.5, 6), wall)
-	_box(Vector3(4.2, 5, 0.3), Vector3(4.9, 2.5, 6), wall)
+	_box(Vector3(6.5, 2.6, 0.15), Vector3(0, 4.2, 10), Art.mat("door", Color(0.45, 0.46, 0.47), 0.5, 0.5))
+	_box(Vector3(7.75, 5.5, 0.3), Vector3(-7.125, 2.75, 10), wall)
+	_box(Vector3(7.75, 5.5, 0.3), Vector3(7.125, 2.75, 10), wall)
 	var street := OmniLight3D.new()
 	street.light_color = Art.SODIUM
 	street.light_energy = 3.0
 	street.omni_range = 14.0
-	street.position = Vector3(0, 4.5, 10)
+	street.position = Vector3(0, 4.5, 14)
 	add_child(street)
 	# Fluorescent tubes
 	for x in [-2.5, 0.0, 2.5]:
-		_box(Vector3(0.18, 0.06, 2.2), Vector3(float(x), 4.9, 0), Art.emissive("tube", Color(0.9, 0.95, 1.0), 5.0))
+		_box(Vector3(0.18, 0.06, 2.2), Vector3(float(x), 5.4, 0), Art.emissive("tube", Color(0.9, 0.95, 1.0), 5.0))
 	for x in [-2.5, 2.5]:
 		var l := OmniLight3D.new()
 		l.light_color = Color(0.88, 0.94, 1.0)
@@ -58,9 +60,9 @@ func _ready() -> void:
 	key.look_at_from_position(Vector3(3.5, 4.6, 3.5), Vector3(0, 0.5, 0), Vector3.UP)
 	# Props: tool chests, tyre stack, workbench, engine stand.
 	var red := Art.mat("toolchest", Color(0.55, 0.06, 0.05), 0.4, 0.35)
-	_box(Vector3(1.4, 1.0, 0.6), Vector3(-5.8, 0.5, -5.3), red)
-	_box(Vector3(1.4, 0.6, 0.6), Vector3(-5.8, 1.3, -5.3), red)
-	_box(Vector3(3.0, 0.9, 0.8), Vector3(2.5, 0.45, -5.4), Art.mat("bench", Color(0.3, 0.25, 0.18), 0.0, 0.8))
+	_box(Vector3(1.4, 1.0, 0.6), Vector3(-9.5, 0.5, -9.3), red)
+	_box(Vector3(1.4, 0.6, 0.6), Vector3(-9.5, 1.3, -9.3), red)
+	_box(Vector3(3.0, 0.9, 0.8), Vector3(3.5, 0.45, -9.4), Art.mat("bench", Color(0.3, 0.25, 0.18), 0.0, 0.8))
 	for k in 4:
 		var tyre := MeshInstance3D.new()
 		var tm := CylinderMesh.new()
@@ -69,10 +71,10 @@ func _ready() -> void:
 		tm.height = 0.2
 		tyre.mesh = tm
 		tyre.material_override = Art.mat("tire_stack", Color(0.03, 0.03, 0.03), 0.0, 0.8)
-		tyre.position = Vector3(5.8, 0.1 + k * 0.21, -4.8)
+		tyre.position = Vector3(9.8, 0.1 + k * 0.21, -8.8)
 		add_child(tyre)
-	_box(Vector3(0.12, 2.2, 0.12), Vector3(-3.1, 1.1, -1.2), Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4))
-	_box(Vector3(0.12, 2.2, 0.12), Vector3(3.1, 1.1, -1.2), Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4))
+	_box(Vector3(0.12, 2.2, 0.12), Vector3(-4.6, 1.1, -3.5), Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4))
+	_box(Vector3(0.12, 2.2, 0.12), Vector3(4.6, 1.1, -3.5), Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4))
 	_anchor = Node3D.new()
 	add_child(_anchor)
 	cam = ChaseCamera.new()
@@ -92,8 +94,52 @@ func show_car(b: VehicleBuild) -> void:
 		display = null
 	if b == null:
 		return
-	display = CarDisplay.build(b)
+	display = CarDisplay.create(b)
 	add_child(display)
+	if hood_open:
+		display.body.open_hood(true, false)
+
+
+## Point the camera at the engine bay, optionally highlighting one part.
+func focus_part(slot: String) -> void:
+	if display == null:
+		return
+	if not hood_open:
+		set_hood(true)
+	display.bay.highlight(slot)
+	var target := display.bay.focus_point(slot) if slot != "" and display.bay.slots.has(slot) else display.bay_centre()
+	_move_anchor(target)
+	cam.auto_orbit = false
+	cam.orbit_dist = 2.4
+	cam.orbit_pitch = 0.75
+	cam.orbit_yaw = 0.55
+	cam.h_offset = 0.0
+	cam.v_offset = 0.0
+
+
+func focus_overview() -> void:
+	if display != null:
+		display.bay.highlight("")
+	_move_anchor(Vector3.ZERO)
+	cam.orbit_dist = 6.2
+	cam.orbit_pitch = 0.16
+	cam.auto_orbit = true
+
+
+func set_hood(open: bool) -> void:
+	hood_open = open
+	if display != null:
+		display.open_hood(open)
+
+
+func show_wear(on: bool) -> void:
+	if display != null:
+		display.bay.show_wear(on)
+
+
+func _move_anchor(target: Vector3) -> void:
+	var tw := create_tween()
+	tw.tween_property(_anchor, "position", target - Vector3(0, 0.5, 0) if target != Vector3.ZERO else Vector3.ZERO, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## Screens call this to keep the car visible beside their panel.

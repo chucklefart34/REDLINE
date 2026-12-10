@@ -17,6 +17,7 @@ var failure := ""
 var _blur: ColorRect
 var _pause: PanelContainer
 var _ui: Control
+var _ui_layers: Array[Node] = []
 
 
 func setup_session(b: VehicleBuild) -> void:
@@ -50,6 +51,7 @@ func _build_ui() -> void:
 	var blur_layer := CanvasLayer.new()
 	blur_layer.layer = 0
 	add_child(blur_layer)
+	_ui_layers.append(blur_layer)
 	_blur = ColorRect.new()
 	_blur.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -61,6 +63,7 @@ func _build_ui() -> void:
 	layer.layer = 1
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
+	_ui_layers.append(layer)
 	_ui = Control.new()
 	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,7 +76,20 @@ func _build_ui() -> void:
 	hud.set_car(car)
 	hud.menu_pressed.connect(open_pause)
 	hud.reset_pressed.connect(reset_player)
-	hud.camera_pressed.connect(func() -> void: cam.cycle_mode())
+	hud.camera_pressed.connect(_cycle_cam)
+	UITheme.animate_in(hud)
+
+
+func _cycle_cam() -> void:
+	if cam != null:
+		cam.cycle_mode()
+
+
+func _clear_ui() -> void:
+	for n in _ui_layers:
+		if is_instance_valid(n):
+			n.queue_free()
+	_ui_layers.clear()
 
 
 func apply_settings() -> void:
@@ -92,18 +108,21 @@ func apply_settings() -> void:
 
 
 func _process(_delta: float) -> void:
-	if car != null and is_instance_valid(car) and _blur.visible:
+	if car != null and is_instance_valid(car) and _blur != null and _blur.visible:
 		var sp := absf(car.speed_ms)
 		(_blur.material as ShaderMaterial).set_shader_parameter("strength", clampf((sp - 15.0) / 45.0, 0.0, 1.0) * 0.9)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		open_pause()
+		return
+	if car == null or not is_instance_valid(car):
+		return
 	if event.is_action_pressed("reset_car"):
 		reset_player()
 	elif event.is_action_pressed("toggle_camera"):
 		cam.cycle_mode()
-	elif event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
-		open_pause()
 
 
 ## Overridden by races (reset onto the track); free roam resets upright in place.
@@ -147,13 +166,12 @@ func open_pause() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	box.add_child(title)
 	for opt: Array in pause_options():
-		var b := Button.new()
-		b.text = String(opt[0])
-		b.custom_minimum_size = Vector2(300, 60)
-		b.pressed.connect(opt[1])
+		var b := UITheme.button(String(opt[0]), opt[1], 60)
+		b.custom_minimum_size.x = 300
 		box.add_child(b)
 	_pause.add_child(box)
 	_ui.add_child(_pause)
+	UITheme.focus_first(box)
 	_pause.position = (_ui.size - Vector2(340, 80.0 * pause_options().size() + 60.0)) * 0.5
 
 
@@ -168,7 +186,7 @@ func close_pause() -> void:
 func finish_session(result: Dictionary) -> void:
 	get_tree().paused = false
 	var r := result.duplicate()
-	if car != null and is_instance_valid(car):
+	if car != null and is_instance_valid(car) and build != null:
 		r["wear"] = DamageModel.post_race(build, car.trip, car.stress_log)
 		r["distance_m"] = float(car.trip.get("distance_m", 0.0))
 	r["impacts"] = impacts

@@ -14,7 +14,8 @@ const SLOT_NAMES := {
 	"ecu": "ECU", "radiator": "Radiator", "water_pump": "Water pump", "oil_pump": "Oil pump",
 	"engine_mounts": "Engine mounts", "transmission": "Transmission", "clutch": "Clutch",
 	"flywheel": "Flywheel", "differential": "Differential", "tires": "Tyres", "wheels": "Wheels",
-	"springs": "Springs", "dampers": "Dampers", "brake_pads": "Brake pads", "rotors": "Brake rotors",
+	"forced_induction": "Turbo / supercharger", "intercooler": "Intercooler",
+	"springs": "Springs", "dampers": "Dampers", "sway_bars": "Anti-roll bars", "brake_pads": "Brake pads", "rotors": "Brake rotors",
 }
 
 var parts: Dictionary = {}     # id -> Dictionary

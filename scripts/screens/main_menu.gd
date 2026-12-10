@@ -16,8 +16,9 @@ func panel_height_portrait() -> float:
 
 
 func build_content() -> void:
-	content.add_child(UITheme.label("REDLINE", 46, UITheme.ACCENT))
-	content.add_child(UITheme.label("BUILT TO RISK", 18, Color(1, 1, 1, 0.55)))
+	content.add_child(UITheme.header("REDLINE", 64))
+	var tag := UITheme.label("B U I L T   T O   R I S K", 17, UITheme.ACCENT)
+	content.add_child(tag)
 	sep()
 	var tier_name: String = RaceGen.TIERS[GameState.tier()]["name"]
 	content.add_child(UITheme.label("%s   ·   Rep %d (%s)   ·   %s" % [UITheme.money(GameState.money), GameState.reputation, tier_name, GameState.difficulty.capitalize()], 18, UITheme.MINT))
@@ -38,11 +39,11 @@ func build_content() -> void:
 		race.disabled = not s.drivable
 		content.add_child(race)
 		content.add_child(UITheme.button("GARAGE", func() -> void: goto("garage"), 60))
-		var fr := UITheme.button("FREE ROAM — Port District", func() -> void: goto("free"), 60)
+		var fr := UITheme.button("FREE ROAM — Port District · Dealership", func() -> void: goto("free"), 60)
 		fr.disabled = not s.drivable
 		content.add_child(fr)
 	else:
 		content.add_child(UITheme.label("No car. Every run starts with a cheap used car — pick one, build it, race it, and try not to lose it.", 18))
 		sep()
-		content.add_child(UITheme.button("USED CAR LOT", func() -> void: goto("lot"), 68))
+		content.add_child(UITheme.button("WALK TO THE USED CAR LOT", func() -> void: goto("free", {"on_foot": true}), 68))
 	content.add_child(UITheme.button("Settings & history", func() -> void: goto("settings"), 52))

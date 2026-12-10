@@ -152,38 +152,56 @@ static func _path_length(pts: PackedVector3Array, closed: bool) -> float:
 	return l
 
 
-## A rival's car: the same platform, upgraded according to the event tier.
+## A rival's car: a model that fits the tier, upgraded to suit it.
+const RIVAL_MODELS := [["hoshino_kestrel_87", "hoshino_mira_89"], ["hoshino_kestrel_87", "akira_vesper_91", "hoshino_mira_89"],
+	["akira_vesper_91", "kurogane_strada_93"], ["kurogane_strada_93", "akira_vesper_91"]]
+
+
 static func rival_build(tier: int, rng: RandomNumberGenerator) -> VehicleBuild:
-	var b := VehicleBuild.create_stock("hoshino_kestrel_87")
+	var models: Array = RIVAL_MODELS[clampi(tier, 0, RIVAL_MODELS.size() - 1)]
+	var vid: String = models[rng.randi() % models.size()]
+	var b := VehicleBuild.create_stock(vid)
 	b.paint = PAINTS[rng.randi() % PAINTS.size()]
 	for slot: String in b.installed.keys():
-		b.installed[slot]["condition"] = rng.randf_range(0.75, 1.0)
-	b.install("timing", "hk16_timing_oem", 1.0)
-	if tier >= 1:
-		b.install("exhaust", "takuma_catback_225")
-		b.install("tires", "gripline_sport_195_55_15")
-		b.install("wheels", "stancelab_mesh_15x7")
-		b.install("camshaft", "orochi_cam_264")
-		b.install("ecu", "redwire_ecu_standalone")
-		b.install("valve_springs", "orochi_springs_uprated")
-		b.install("springs", "stancelab_lowering_springs")
-		b.install("dampers", "stancelab_dampers_sport")
-	if tier >= 2:
-		b.install("forced_induction", "takuma_tr25_turbo")
-		b.install("exhaust_manifold", "sakai_turbo_manifold")
-		b.install("intercooler", "polar_ic_fmic")
-		b.install("injectors", "vexel_inj_330")
-		b.install("fuel_pump", "vexel_fuelpump_190")
-		b.install("clutch", "takuma_clutch_stage2")
-		b.install("differential", "takuma_lsd_430")
-		b.install("camshaft", "hk16_cam_oem")
-	if tier >= 3:
-		b.install("rods", "kinetic_rods_hbeam")
-		b.install("pistons", "kinetic_pistons_105")
-		b.tune["boost_bar"] = 0.75
-		b.install("tires", "gripline_rcomp_205_50_15")
-		b.install("brake_pads", "ironbridge_pads_sport")
+		b.installed[slot]["condition"] = rng.randf_range(0.8, 1.0)
+	_fit_first(b, "timing", ["_timing_oem"])
+	var base_tier := int(b.def.get("tier", 0))
+	var up := tier - base_tier
+	if up >= 1:
+		for pair: Array in [["exhaust", "takuma_catback_225"], ["springs", "stancelab_lowering_springs"], ["dampers", "stancelab_dampers_sport"],
+				["sway_bars", "stancelab_sway_adj"], ["ecu", "redwire_ecu_standalone"], ["brake_pads", "ironbridge_pads_sport"]]:
+			_fit(b, String(pair[0]), String(pair[1]))
+		_fit_first(b, "camshaft", ["_cam_264", "orochi_cam_264"])
+		_fit_first(b, "valve_springs", ["_springs_up", "orochi_springs_uprated"])
+		if b.has_part("forced_induction"):
+			b.tune["boost_bar"] = b.stat("forced_induction", "default_boost", 0.5) + 0.15
+	if up >= 2:
+		_fit_first(b, "rods", ["_rods_forged", "kinetic_rods_hbeam"])
+		_fit_first(b, "pistons", ["_pistons_forged"])
+		_fit_first(b, "injectors", ["_inj_550", "vexel_inj_330"])
+		_fit(b, "fuel_pump", "vexel_fuelpump_190")
+		_fit(b, "intercooler", "polar_ic_fmic")
+		_fit(b, "clutch", "takuma_clutch_stage2")
+		if b.has_part("forced_induction"):
+			b.tune["boost_bar"] = b.stat("forced_induction", "default_boost", 0.5) + 0.3
 	return b
+
+
+static func _fit(b: VehicleBuild, slot: String, id: String) -> void:
+	for p: Dictionary in PartsDatabase.compatible_parts(slot, b.def):
+		if String(p["id"]) == id:
+			b.install(slot, id, 1.0)
+			return
+
+
+## Fit the first compatible part whose id ends with (or equals) one of the patterns.
+static func _fit_first(b: VehicleBuild, slot: String, patterns: Array) -> void:
+	for pat: String in patterns:
+		for p: Dictionary in PartsDatabase.compatible_parts(slot, b.def):
+			var id := String(p["id"])
+			if id == pat or id.ends_with(pat):
+				b.install(slot, id, 1.0)
+				return
 
 
 ## Used cars for sale. Cheaper cars hide more wear.
@@ -191,15 +209,20 @@ static func make_lot(seed_value: int, money: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var out: Array = []
-	for i in 3:
+	for i in 4:
 		var quality := rng.randf_range(0.3, 0.92)
-		var b := VehicleBuild.create_stock("hoshino_kestrel_87")
+		var vid: String = ["hoshino_kestrel_87", "hoshino_mira_89"][rng.randi() % 2]
+		if i == 3:
+			vid = "akira_vesper_91"   # a tired turbo car: tempting, risky
+			quality = rng.randf_range(0.25, 0.5)
+		var b := VehicleBuild.create_stock(vid)
 		b.paint = PAINTS[rng.randi() % PAINTS.size()]
 		for slot: String in b.installed.keys():
 			b.installed[slot]["condition"] = clampf(quality + rng.randf_range(-0.3, 0.15), 0.12, 1.0)
 		b.body_condition = clampf(quality + rng.randf_range(-0.1, 0.2), 0.35, 1.0)
 		b.mileage_km = roundf(lerpf(260000.0, 60000.0, quality) + rng.randf_range(-20000.0, 20000.0))
-		var price := int(900.0 + 3200.0 * quality) / 50 * 50
+		var base := float(b.def.get("price", 4000))
+		var price := int(base * (0.2 + 0.55 * quality)) / 50 * 50
 		out.append({"build": b.to_dict(), "price": price, "quality": quality,
 			"blurb": _lot_blurb(quality, rng)})
 	out.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return int(a["price"]) < int(c["price"]))

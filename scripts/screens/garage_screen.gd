@@ -22,6 +22,13 @@ func build_content() -> void:
 	bar.clip_tabs = false
 	bar.tab_changed.connect(_on_tab)
 	content.add_child(bar)
+	var views := HBoxContainer.new()
+	views.add_theme_constant_override("separation", 6)
+	for v: Array in [["Overview", _view_overview], ["Engine bay", _view_bay], ["Hood", _toggle_hood], ["Wear check", _toggle_wear]]:
+		var vb := UITheme.button(String(v[0]), v[1], 44)
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		views.add_child(vb)
+	content.add_child(views)
 	match tab:
 		0:
 			_parts_tab()
@@ -60,11 +67,16 @@ func _parts_tab() -> void:
 			continue
 		var p := b.part(slot)
 		_row(PartsDatabase.slot_name(slot), "%s %s" % [PartsDatabase.brand_name(String(p.get("brand", ""))), String(p.get("name", ""))],
-			b.condition(slot), Economy.repair_cost(b.part_id(slot), b.condition(slot)), _repair.bind(slot))
+			b.condition(slot), Economy.repair_cost(b.part_id(slot), b.condition(slot)), _repair.bind(slot), slot)
 
 
-func _row(slot_label: String, part_label: String, cond: float, cost: int, on_repair: Callable) -> void:
+func _row(slot_label: String, part_label: String, cond: float, cost: int, on_repair: Callable, slot: String = "") -> void:
 	var row := HBoxContainer.new()
+	if slot != "":
+		var eye := UITheme.button("◉", _show_part.bind(slot), 46)
+		eye.tooltip_text = "Show in the engine bay"
+		eye.custom_minimum_size.x = 50
+		row.add_child(eye)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(UITheme.label(slot_label, 15, Color(1, 1, 1, 0.55)))
@@ -348,3 +360,47 @@ func _remove(slot: String) -> void:
 func _sell_car() -> void:
 	GameState.sell_car()
 	goto("menu")
+
+
+# --- 3D view controls ------------------------------------------------------------------------
+
+static var wear_on := false
+
+
+func _world() -> GarageWorld:
+	return router.get("world") if router != null else null
+
+
+func _view_overview() -> void:
+	if _world():
+		_world().focus_overview()
+
+
+func _view_bay() -> void:
+	if _world():
+		_world().focus_part("")
+
+
+func _toggle_hood() -> void:
+	if _world():
+		_world().set_hood(not _world().hood_open)
+
+
+func _toggle_wear() -> void:
+	wear_on = not wear_on
+	if _world():
+		if wear_on:
+			_world().focus_part("")
+		_world().show_wear(wear_on)
+
+
+func _show_part(slot: String) -> void:
+	var w := _world()
+	if w == null:
+		return
+	var where := EngineBay.location_hint(slot)
+	if where != "":
+		w.focus_overview()
+		UIToast.pop(self, "%s is %s." % [PartsDatabase.slot_name(slot), where])
+	else:
+		w.focus_part(slot)

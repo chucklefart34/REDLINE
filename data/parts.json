@@ -43,6 +43,14 @@
   "stancelab": {
    "name": "Stance Lab",
    "kind": "Wheels & suspension"
+  },
+  "akira": {
+   "name": "Akira Motors",
+   "kind": "OEM"
+  },
+  "kurogane": {
+   "name": "Kurogane",
+   "kind": "OEM"
   }
  },
  "parts": [
@@ -483,9 +491,7 @@
    "price": 560,
    "weight": 10,
    "quality": 3,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "airflow_hp": 170
    },
@@ -549,9 +555,7 @@
    "price": 420,
    "weight": 5,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "cooling_kw": 115
    },
@@ -639,9 +643,7 @@
    "price": 1800,
    "weight": 29,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "type": 0,
     "ratios": [
@@ -682,9 +684,7 @@
    "price": 420,
    "weight": 6.2,
    "quality": 3,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "capacity_nm": 290
    },
@@ -747,9 +747,7 @@
    "price": 1100,
    "weight": 26,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "final_drive": 4.3,
     "lsd_lock": 0.5,
@@ -765,9 +763,7 @@
    "price": 1200,
    "weight": 26,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "final_drive": 4.778,
     "lsd_lock": 0.5,
@@ -788,7 +784,8 @@
     "width_mm": 185,
     "aspect": 60,
     "rim_in": 14,
-    "grip": 0.92
+    "grip": 0.92,
+    "temp_opt": 70
    },
    "info": "Hard compound for long life. Modest grip."
   },
@@ -805,7 +802,8 @@
     "width_mm": 195,
     "aspect": 55,
     "rim_in": 15,
-    "grip": 1.02
+    "grip": 1.02,
+    "temp_opt": 80
    },
    "info": "Softer compound and stiffer sidewall. Needs 15\" wheels."
   },
@@ -822,7 +820,8 @@
     "width_mm": 205,
     "aspect": 50,
     "rim_in": 15,
-    "grip": 1.18
+    "grip": 1.18,
+    "temp_opt": 92
    },
    "info": "Semi-slick: huge grip when warm, wears fast."
   },
@@ -904,9 +903,7 @@
    "price": 260,
    "weight": 9,
    "quality": 3,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "rate_front": 34,
     "rate_rear": 28,
@@ -923,9 +920,7 @@
    "price": 520,
    "weight": 8,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "rate_front": 59,
     "rate_rear": 49,
@@ -959,9 +954,7 @@
    "price": 480,
    "weight": 11,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "zeta_bump": 0.32,
     "zeta_rebound": 0.55
@@ -980,7 +973,8 @@
     "kestrel"
    ],
    "stats": {
-    "mu": 0.36
+    "mu": 0.36,
+    "fade_c": 350
    },
    "info": "Quiet, low dust, fade when hot."
   },
@@ -992,11 +986,10 @@
    "price": 180,
    "weight": 2,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
-    "mu": 0.46
+    "mu": 0.46,
+    "fade_c": 550
    },
    "info": "Higher friction and temperature resistance."
   },
@@ -1025,9 +1018,7 @@
    "price": 950,
    "weight": 26,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "diameter_mm": 276,
     "min_wheel_in": 15
@@ -1111,9 +1102,7 @@
    "price": 300,
    "weight": 5,
    "quality": 3,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "efficiency": 0.55,
     "pressure_drop": 0.03
@@ -1128,9 +1117,7 @@
    "price": 560,
    "weight": 9,
    "quality": 4,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "efficiency": 0.75,
     "pressure_drop": 0.06
@@ -1162,15 +1149,1871 @@
    "price": 650,
    "weight": 25,
    "quality": 3,
-   "fits": [
-    "kestrel"
-   ],
+   "fits": [],
    "stats": {
     "final_drive": 4.3,
     "lsd_lock": 0.0,
     "adjustable_fd": 1
    },
    "info": "A selection of ring-and-pinion ratios (3.9\u20135.1) you can choose between on the bench."
+  },
+  {
+   "id": "ak20_block_oem",
+   "slot": "block",
+   "name": "AK20T 2.0 block",
+   "brand": "akira",
+   "price": 1440,
+   "weight": 110,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "displacement_l": 1.998,
+    "cylinders": 4,
+    "strength_nm": 330
+   },
+   "info": "Engine block: sets displacement and the torque the bottom end can survive.",
+   "gen": true
+  },
+  {
+   "id": "ak20_crank_oem",
+   "slot": "crankshaft",
+   "name": "AK20T 2.0 crankshaft",
+   "brand": "akira",
+   "price": 540,
+   "weight": 16,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 8000,
+    "strength_nm": 420,
+    "inertia": 0.045
+   },
+   "info": "Stock forged-steel crank.",
+   "gen": true
+  },
+  {
+   "id": "ak20_rods_oem",
+   "slot": "rods",
+   "name": "AK20T 2.0 connecting rods",
+   "brand": "akira",
+   "price": 384,
+   "weight": 2.6,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 7700,
+    "strength_nm": 300
+   },
+   "info": "Factory rods: the first thing to go when torque climbs.",
+   "gen": true
+  },
+  {
+   "id": "ak20_rods_forged",
+   "slot": "rods",
+   "name": "Forged H-beam rods",
+   "brand": "kinetic",
+   "price": 1080,
+   "weight": 2.2,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 9100,
+    "strength_nm": 510
+   },
+   "info": "Much stronger rods for big boost and high rpm.",
+   "gen": true
+  },
+  {
+   "id": "ak20_pistons_oem",
+   "slot": "pistons",
+   "name": "AK20T 2.0 cast pistons 8.5:1",
+   "brand": "akira",
+   "price": 336,
+   "weight": 2.0,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "compression": 8.5,
+    "strength_nm": 320,
+    "rpm_limit": 8200
+   },
+   "info": "Low compression for boost.",
+   "gen": true
+  },
+  {
+   "id": "ak20_pistons_forged",
+   "slot": "pistons",
+   "name": "Forged pistons 8.5:1",
+   "brand": "kinetic",
+   "price": 1020,
+   "weight": 1.8,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "compression": 8.5,
+    "strength_nm": 512,
+    "rpm_limit": 9300
+   },
+   "info": "Same compression, far stronger crowns and ring lands.",
+   "gen": true
+  },
+  {
+   "id": "ak20_head_oem",
+   "slot": "head",
+   "name": "AK20T 2.0 DOHC head",
+   "brand": "akira",
+   "price": 960,
+   "weight": 20,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 190
+   },
+   "info": "The ports and valves decide how much air the engine breathes.",
+   "gen": true
+  },
+  {
+   "id": "ak20_head_ported",
+   "slot": "head",
+   "name": "Ported & polished head",
+   "brand": "sakai",
+   "price": 1800,
+   "weight": 20,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 237
+   },
+   "info": "Reshaped ports flow more air.",
+   "gen": true
+  },
+  {
+   "id": "ak20_cam_oem",
+   "slot": "camshaft",
+   "name": "AK20T 2.0 stock cams",
+   "brand": "akira",
+   "price": 384,
+   "weight": 4,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "profile": 0.5,
+    "rpm_limit": 7800
+   },
+   "info": "Mild cams for a broad torque curve.",
+   "gen": true
+  },
+  {
+   "id": "ak20_cam_264",
+   "slot": "camshaft",
+   "name": "Orochi 264\u00b0 cams",
+   "brand": "orochi",
+   "price": 840,
+   "weight": 4,
+   "quality": 3,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "profile": 0.65,
+    "rpm_limit": 8500
+   },
+   "info": "More top end, slightly softer low end.",
+   "gen": true
+  },
+  {
+   "id": "ak20_springs_oem",
+   "slot": "valve_springs",
+   "name": "Stock valve springs",
+   "brand": "akira",
+   "price": 110,
+   "weight": 1.0,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 7500
+   },
+   "info": "Too weak and the valves float at high rpm.",
+   "gen": true
+  },
+  {
+   "id": "ak20_springs_up",
+   "slot": "valve_springs",
+   "name": "Uprated valve springs",
+   "brand": "orochi",
+   "price": 300,
+   "weight": 1.1,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 8600
+   },
+   "info": "Stiffer springs keep valves under control.",
+   "gen": true
+  },
+  {
+   "id": "ak20_timing_oem",
+   "slot": "timing",
+   "name": "Timing belt kit",
+   "brand": "akira",
+   "price": 160,
+   "weight": 1.2,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 8600
+   },
+   "info": "Interference engine: if the belt snaps, valves hit pistons.",
+   "gen": true
+  },
+  {
+   "id": "ak20_intake_oem",
+   "slot": "intake_manifold",
+   "name": "Stock intake manifold",
+   "brand": "akira",
+   "price": 280,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 210,
+    "profile_shift": 0.0
+   },
+   "info": "Tuned runners for mid-range.",
+   "gen": true
+  },
+  {
+   "id": "ak20_intake_race",
+   "slot": "intake_manifold",
+   "name": "Sakai cast plenum",
+   "brand": "sakai",
+   "price": 650,
+   "weight": 5,
+   "quality": 3,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 262,
+    "profile_shift": 0.05
+   },
+   "info": "Bigger plenum, shorter runners, more top end.",
+   "gen": true
+  },
+  {
+   "id": "ak20_tb_oem",
+   "slot": "throttle_body",
+   "name": "Stock throttle body",
+   "brand": "akira",
+   "price": 150,
+   "weight": 1.2,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 220
+   },
+   "info": "The valve your accelerator opens.",
+   "gen": true
+  },
+  {
+   "id": "ak20_tb_big",
+   "slot": "throttle_body",
+   "name": "Big-bore throttle body",
+   "brand": "sakai",
+   "price": 330,
+   "weight": 1.3,
+   "quality": 3,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 275
+   },
+   "info": "Less restriction for built engines.",
+   "gen": true
+  },
+  {
+   "id": "ak20_inj_oem",
+   "slot": "injectors",
+   "name": "Stock injectors 370 cc",
+   "brand": "akira",
+   "price": 220,
+   "weight": 0.5,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "cc_min": 370
+   },
+   "info": "Must match the ECU calibration.",
+   "gen": true
+  },
+  {
+   "id": "ak20_inj_550",
+   "slot": "injectors",
+   "name": "Vexel 550 cc injectors",
+   "brand": "vexel",
+   "price": 480,
+   "weight": 0.5,
+   "quality": 3,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "cc_min": 550
+   },
+   "info": "Fuel for serious boost. Needs a tunable ECU.",
+   "gen": true
+  },
+  {
+   "id": "ak20_exhmani_oem",
+   "slot": "exhaust_manifold",
+   "name": "Factory turbo manifold",
+   "brand": "akira",
+   "price": 300,
+   "weight": 10,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 200,
+    "turbo_flange": 1
+   },
+   "info": "Cast manifold feeding the turbo.",
+   "gen": true
+  },
+  {
+   "id": "ak20_exhmani_tubular",
+   "slot": "exhaust_manifold",
+   "name": "Tubular turbo manifold",
+   "brand": "sakai",
+   "price": 900,
+   "weight": 7,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "airflow_hp": 260,
+    "turbo_flange": 1
+   },
+   "info": "Equal-length tubular manifold: faster spool, more flow.",
+   "gen": true
+  },
+  {
+   "id": "ak20_ecu_oem",
+   "slot": "ecu",
+   "name": "Factory turbo ECU",
+   "brand": "akira",
+   "price": 400,
+   "weight": 1.5,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rev_limit": 7200,
+    "calibrated_cc": 370,
+    "tunable": 0,
+    "boost_aware": 1
+   },
+   "info": "Knows about boost and has knock control, but nothing is adjustable.",
+   "gen": true
+  },
+  {
+   "id": "ak20_waterpump_oem",
+   "slot": "water_pump",
+   "name": "Stock water pump",
+   "brand": "akira",
+   "price": 120,
+   "weight": 2.5,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "flow": 1.0
+   },
+   "info": "Circulates coolant.",
+   "gen": true
+  },
+  {
+   "id": "ak20_oilpump_oem",
+   "slot": "oil_pump",
+   "name": "Stock oil pump",
+   "brand": "akira",
+   "price": 140,
+   "weight": 2.5,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "rpm_limit": 8200
+   },
+   "info": "Feeds the bearings.",
+   "gen": true
+  },
+  {
+   "id": "ak20_flywheel_oem",
+   "slot": "flywheel",
+   "name": "Stock flywheel",
+   "brand": "akira",
+   "price": 180,
+   "weight": 8.0,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "inertia": 0.12
+   },
+   "info": "Smooth idle, easy launches.",
+   "gen": true
+  },
+  {
+   "id": "ak20_flywheel_light",
+   "slot": "flywheel",
+   "name": "Chromoly flywheel",
+   "brand": "kinetic",
+   "price": 420,
+   "weight": 5.0,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "inertia": 0.075
+   },
+   "info": "Revs faster; launches are trickier.",
+   "gen": true
+  },
+  {
+   "id": "ak20_turbo_oem",
+   "slot": "forced_induction",
+   "name": "Factory T25-type turbo",
+   "brand": "akira",
+   "price": 2160,
+   "weight": 14,
+   "quality": 2,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 0.85,
+    "default_boost": 0.55,
+    "spool_start": 2500,
+    "spool_full": 3700,
+    "compressor_hp": 250,
+    "lag": 0.8,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Factory turbo setup.",
+   "gen": true
+  },
+  {
+   "id": "ak20_turbo_big",
+   "slot": "forced_induction",
+   "name": "Takuma big single turbo",
+   "brand": "takuma",
+   "price": 4320,
+   "weight": 18,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.5,
+    "default_boost": 0.8,
+    "spool_start": 3300,
+    "spool_full": 5000,
+    "compressor_hp": 400,
+    "lag": 1.3,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Huge top end, more lag. Plan the fuel system and internals around it.",
+   "gen": true
+  },
+  {
+   "id": "kg25_block_oem",
+   "slot": "block",
+   "name": "KG25DET 2.5 I6 block",
+   "brand": "kurogane",
+   "price": 1800,
+   "weight": 150,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "displacement_l": 2.498,
+    "cylinders": 6,
+    "strength_nm": 450
+   },
+   "info": "Engine block: sets displacement and the torque the bottom end can survive.",
+   "gen": true
+  },
+  {
+   "id": "kg25_crank_oem",
+   "slot": "crankshaft",
+   "name": "KG25DET 2.5 I6 crankshaft",
+   "brand": "kurogane",
+   "price": 675,
+   "weight": 22,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 8000,
+    "strength_nm": 560,
+    "inertia": 0.06
+   },
+   "info": "Stock forged-steel crank.",
+   "gen": true
+  },
+  {
+   "id": "kg25_rods_oem",
+   "slot": "rods",
+   "name": "KG25DET 2.5 I6 connecting rods",
+   "brand": "kurogane",
+   "price": 480,
+   "weight": 3.9000000000000004,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 7500,
+    "strength_nm": 400
+   },
+   "info": "Factory rods: the first thing to go when torque climbs.",
+   "gen": true
+  },
+  {
+   "id": "kg25_rods_forged",
+   "slot": "rods",
+   "name": "Forged H-beam rods",
+   "brand": "kinetic",
+   "price": 1350,
+   "weight": 3.3000000000000003,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 8900,
+    "strength_nm": 680
+   },
+   "info": "Much stronger rods for big boost and high rpm.",
+   "gen": true
+  },
+  {
+   "id": "kg25_pistons_oem",
+   "slot": "pistons",
+   "name": "KG25DET 2.5 I6 cast pistons 8.5:1",
+   "brand": "kurogane",
+   "price": 420,
+   "weight": 3.0,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "compression": 8.5,
+    "strength_nm": 420,
+    "rpm_limit": 8200
+   },
+   "info": "Low compression for boost.",
+   "gen": true
+  },
+  {
+   "id": "kg25_pistons_forged",
+   "slot": "pistons",
+   "name": "Forged pistons 8.5:1",
+   "brand": "kinetic",
+   "price": 1275,
+   "weight": 2.7,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "compression": 8.5,
+    "strength_nm": 672,
+    "rpm_limit": 9300
+   },
+   "info": "Same compression, far stronger crowns and ring lands.",
+   "gen": true
+  },
+  {
+   "id": "kg25_head_oem",
+   "slot": "head",
+   "name": "KG25DET 2.5 I6 DOHC head",
+   "brand": "kurogane",
+   "price": 1200,
+   "weight": 28,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 280
+   },
+   "info": "The ports and valves decide how much air the engine breathes.",
+   "gen": true
+  },
+  {
+   "id": "kg25_head_ported",
+   "slot": "head",
+   "name": "Ported & polished head",
+   "brand": "sakai",
+   "price": 2250,
+   "weight": 28,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 350
+   },
+   "info": "Reshaped ports flow more air.",
+   "gen": true
+  },
+  {
+   "id": "kg25_cam_oem",
+   "slot": "camshaft",
+   "name": "KG25DET 2.5 I6 stock cams",
+   "brand": "kurogane",
+   "price": 480,
+   "weight": 4,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "profile": 0.5,
+    "rpm_limit": 7800
+   },
+   "info": "Mild cams for a broad torque curve.",
+   "gen": true
+  },
+  {
+   "id": "kg25_cam_264",
+   "slot": "camshaft",
+   "name": "Orochi 264\u00b0 cams",
+   "brand": "orochi",
+   "price": 1050,
+   "weight": 4,
+   "quality": 3,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "profile": 0.65,
+    "rpm_limit": 8500
+   },
+   "info": "More top end, slightly softer low end.",
+   "gen": true
+  },
+  {
+   "id": "kg25_springs_oem",
+   "slot": "valve_springs",
+   "name": "Stock valve springs",
+   "brand": "kurogane",
+   "price": 110,
+   "weight": 1.0,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 7400
+   },
+   "info": "Too weak and the valves float at high rpm.",
+   "gen": true
+  },
+  {
+   "id": "kg25_springs_up",
+   "slot": "valve_springs",
+   "name": "Uprated valve springs",
+   "brand": "orochi",
+   "price": 300,
+   "weight": 1.1,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 8500
+   },
+   "info": "Stiffer springs keep valves under control.",
+   "gen": true
+  },
+  {
+   "id": "kg25_timing_oem",
+   "slot": "timing",
+   "name": "Timing belt kit",
+   "brand": "kurogane",
+   "price": 160,
+   "weight": 1.2,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 8600
+   },
+   "info": "Interference engine: if the belt snaps, valves hit pistons.",
+   "gen": true
+  },
+  {
+   "id": "kg25_intake_oem",
+   "slot": "intake_manifold",
+   "name": "Stock intake manifold",
+   "brand": "kurogane",
+   "price": 280,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 300,
+    "profile_shift": 0.0
+   },
+   "info": "Tuned runners for mid-range.",
+   "gen": true
+  },
+  {
+   "id": "kg25_intake_race",
+   "slot": "intake_manifold",
+   "name": "Sakai cast plenum",
+   "brand": "sakai",
+   "price": 650,
+   "weight": 5,
+   "quality": 3,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 375,
+    "profile_shift": 0.05
+   },
+   "info": "Bigger plenum, shorter runners, more top end.",
+   "gen": true
+  },
+  {
+   "id": "kg25_tb_oem",
+   "slot": "throttle_body",
+   "name": "Stock throttle body",
+   "brand": "kurogane",
+   "price": 150,
+   "weight": 1.2,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 320
+   },
+   "info": "The valve your accelerator opens.",
+   "gen": true
+  },
+  {
+   "id": "kg25_tb_big",
+   "slot": "throttle_body",
+   "name": "Big-bore throttle body",
+   "brand": "sakai",
+   "price": 330,
+   "weight": 1.3,
+   "quality": 3,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 400
+   },
+   "info": "Less restriction for built engines.",
+   "gen": true
+  },
+  {
+   "id": "kg25_inj_oem",
+   "slot": "injectors",
+   "name": "Stock injectors 370 cc",
+   "brand": "kurogane",
+   "price": 220,
+   "weight": 0.5,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "cc_min": 370
+   },
+   "info": "Must match the ECU calibration.",
+   "gen": true
+  },
+  {
+   "id": "kg25_inj_550",
+   "slot": "injectors",
+   "name": "Vexel 550 cc injectors",
+   "brand": "vexel",
+   "price": 480,
+   "weight": 0.5,
+   "quality": 3,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "cc_min": 550
+   },
+   "info": "Fuel for serious boost. Needs a tunable ECU.",
+   "gen": true
+  },
+  {
+   "id": "kg25_exhmani_oem",
+   "slot": "exhaust_manifold",
+   "name": "Factory turbo manifold",
+   "brand": "kurogane",
+   "price": 300,
+   "weight": 10,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 290,
+    "turbo_flange": 1
+   },
+   "info": "Cast manifold feeding the turbo.",
+   "gen": true
+  },
+  {
+   "id": "kg25_exhmani_tubular",
+   "slot": "exhaust_manifold",
+   "name": "Tubular turbo manifold",
+   "brand": "sakai",
+   "price": 900,
+   "weight": 7,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "airflow_hp": 377,
+    "turbo_flange": 1
+   },
+   "info": "Equal-length tubular manifold: faster spool, more flow.",
+   "gen": true
+  },
+  {
+   "id": "kg25_ecu_oem",
+   "slot": "ecu",
+   "name": "Factory turbo ECU",
+   "brand": "kurogane",
+   "price": 400,
+   "weight": 1.5,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rev_limit": 7000,
+    "calibrated_cc": 370,
+    "tunable": 0,
+    "boost_aware": 1
+   },
+   "info": "Knows about boost and has knock control, but nothing is adjustable.",
+   "gen": true
+  },
+  {
+   "id": "kg25_waterpump_oem",
+   "slot": "water_pump",
+   "name": "Stock water pump",
+   "brand": "kurogane",
+   "price": 120,
+   "weight": 2.5,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "flow": 1.0
+   },
+   "info": "Circulates coolant.",
+   "gen": true
+  },
+  {
+   "id": "kg25_oilpump_oem",
+   "slot": "oil_pump",
+   "name": "Stock oil pump",
+   "brand": "kurogane",
+   "price": 140,
+   "weight": 2.5,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "rpm_limit": 8200
+   },
+   "info": "Feeds the bearings.",
+   "gen": true
+  },
+  {
+   "id": "kg25_flywheel_oem",
+   "slot": "flywheel",
+   "name": "Stock flywheel",
+   "brand": "kurogane",
+   "price": 180,
+   "weight": 9.0,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "inertia": 0.14
+   },
+   "info": "Smooth idle, easy launches.",
+   "gen": true
+  },
+  {
+   "id": "kg25_flywheel_light",
+   "slot": "flywheel",
+   "name": "Chromoly flywheel",
+   "brand": "kinetic",
+   "price": 420,
+   "weight": 5.0,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "inertia": 0.075
+   },
+   "info": "Revs faster; launches are trickier.",
+   "gen": true
+  },
+  {
+   "id": "kg25_turbo_oem",
+   "slot": "forced_induction",
+   "name": "Factory twin turbos",
+   "brand": "kurogane",
+   "price": 2700,
+   "weight": 22,
+   "quality": 2,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 0.95,
+    "default_boost": 0.6,
+    "spool_start": 2600,
+    "spool_full": 3900,
+    "compressor_hp": 380,
+    "lag": 0.7,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Factory turbo setup.",
+   "gen": true
+  },
+  {
+   "id": "kg25_turbo_big",
+   "slot": "forced_induction",
+   "name": "Takuma big single turbo",
+   "brand": "takuma",
+   "price": 5400,
+   "weight": 18,
+   "quality": 4,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.5,
+    "default_boost": 0.8,
+    "spool_start": 3400,
+    "spool_full": 5200,
+    "compressor_hp": 608,
+    "lag": 1.2,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Huge top end, more lag. Plan the fuel system and internals around it.",
+   "gen": true
+  },
+  {
+   "id": "mira_exhaust_oem",
+   "slot": "exhaust",
+   "name": "Mira exhaust",
+   "brand": "hoshino",
+   "price": 280,
+   "weight": 16,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "airflow_hp": 125
+   },
+   "info": "Quiet and restrictive.",
+   "gen": true
+  },
+  {
+   "id": "mira_radiator_oem",
+   "slot": "radiator",
+   "name": "Mira radiator",
+   "brand": "hoshino",
+   "price": 220,
+   "weight": 7,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "cooling_kw": 72
+   },
+   "info": "Rejects engine heat.",
+   "gen": true
+  },
+  {
+   "id": "mira_mounts_oem",
+   "slot": "engine_mounts",
+   "name": "Rubber engine mounts",
+   "brand": "hoshino",
+   "price": 100,
+   "weight": 4,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "stiffness": 0.4
+   },
+   "info": "Isolate vibration.",
+   "gen": true
+  },
+  {
+   "id": "mira_trans_oem",
+   "slot": "transmission",
+   "name": "Mira 5-speed manual",
+   "brand": "hoshino",
+   "price": 900,
+   "weight": 28,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "type": 0,
+    "ratios": [
+     3.17,
+     1.904,
+     1.31,
+     0.969,
+     0.815
+    ],
+    "reverse": 3.4,
+    "torque_limit": 220,
+    "shift_time": 0.28
+   },
+   "info": "Factory gearbox.",
+   "gen": true
+  },
+  {
+   "id": "mira_clutch_oem",
+   "slot": "clutch",
+   "name": "Factory clutch",
+   "brand": "hoshino",
+   "price": 220,
+   "weight": 6.5,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "capacity_nm": 190
+   },
+   "info": "Smooth engagement.",
+   "gen": true
+  },
+  {
+   "id": "mira_diff_oem",
+   "slot": "differential",
+   "name": "Open differential 4.31",
+   "brand": "hoshino",
+   "price": 500,
+   "weight": 26,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "final_drive": 4.31,
+    "lsd_lock": 0.0
+   },
+   "info": "Factory differential.",
+   "gen": true
+  },
+  {
+   "id": "mira_springs_oem",
+   "slot": "springs",
+   "name": "Stock springs",
+   "brand": "hoshino",
+   "price": 150,
+   "weight": 10,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "rate_front": 26,
+    "rate_rear": 21,
+    "drop_mm": 0,
+    "travel_mm": 130
+   },
+   "info": "Comfort-biased springs.",
+   "gen": true
+  },
+  {
+   "id": "mira_dampers_oem",
+   "slot": "dampers",
+   "name": "Stock dampers",
+   "brand": "hoshino",
+   "price": 200,
+   "weight": 12,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "zeta_bump": 0.24,
+    "zeta_rebound": 0.38
+   },
+   "info": "Factory dampers.",
+   "gen": true
+  },
+  {
+   "id": "mira_pads_oem",
+   "slot": "brake_pads",
+   "name": "Factory pads",
+   "brand": "hoshino",
+   "price": 80,
+   "weight": 2,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "mu": 0.38,
+    "fade_c": 380
+   },
+   "info": "Fade when hot.",
+   "gen": true
+  },
+  {
+   "id": "mira_rotors_oem",
+   "slot": "rotors",
+   "name": "Factory 240 mm rotors",
+   "brand": "hoshino",
+   "price": 180,
+   "weight": 26,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "diameter_mm": 240,
+    "min_wheel_in": 13
+   },
+   "info": "Brake torque = clamp force x friction x radius.",
+   "gen": true
+  },
+  {
+   "id": "mira_sway_oem",
+   "slot": "sway_bars",
+   "name": "Factory anti-roll bars",
+   "brand": "hoshino",
+   "price": 120,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "mira"
+   ],
+   "stats": {
+    "front": 18,
+    "rear": 10
+   },
+   "info": "Resist body roll by linking left and right suspension.",
+   "gen": true
+  },
+  {
+   "id": "vesper_exhaust_oem",
+   "slot": "exhaust",
+   "name": "Vesper exhaust",
+   "brand": "akira",
+   "price": 280,
+   "weight": 16,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "airflow_hp": 200
+   },
+   "info": "Quiet and restrictive.",
+   "gen": true
+  },
+  {
+   "id": "vesper_radiator_oem",
+   "slot": "radiator",
+   "name": "Vesper radiator",
+   "brand": "akira",
+   "price": 220,
+   "weight": 7,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "cooling_kw": 100
+   },
+   "info": "Rejects engine heat.",
+   "gen": true
+  },
+  {
+   "id": "vesper_mounts_oem",
+   "slot": "engine_mounts",
+   "name": "Rubber engine mounts",
+   "brand": "akira",
+   "price": 100,
+   "weight": 4,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "stiffness": 0.4
+   },
+   "info": "Isolate vibration.",
+   "gen": true
+  },
+  {
+   "id": "vesper_trans_oem",
+   "slot": "transmission",
+   "name": "Vesper 5-speed manual",
+   "brand": "akira",
+   "price": 900,
+   "weight": 32,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "type": 0,
+    "ratios": [
+     3.321,
+     1.902,
+     1.308,
+     1.0,
+     0.759
+    ],
+    "reverse": 3.4,
+    "torque_limit": 360,
+    "shift_time": 0.28
+   },
+   "info": "Factory gearbox.",
+   "gen": true
+  },
+  {
+   "id": "vesper_clutch_oem",
+   "slot": "clutch",
+   "name": "Factory clutch",
+   "brand": "akira",
+   "price": 220,
+   "weight": 6.5,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "capacity_nm": 320
+   },
+   "info": "Smooth engagement.",
+   "gen": true
+  },
+  {
+   "id": "vesper_diff_oem",
+   "slot": "differential",
+   "name": "Viscous LSD 4.08",
+   "brand": "akira",
+   "price": 500,
+   "weight": 26,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "final_drive": 4.08,
+    "lsd_lock": 0.3
+   },
+   "info": "Factory differential.",
+   "gen": true
+  },
+  {
+   "id": "vesper_springs_oem",
+   "slot": "springs",
+   "name": "Stock springs",
+   "brand": "akira",
+   "price": 150,
+   "weight": 10,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "rate_front": 34,
+    "rate_rear": 30,
+    "drop_mm": 0,
+    "travel_mm": 130
+   },
+   "info": "Comfort-biased springs.",
+   "gen": true
+  },
+  {
+   "id": "vesper_dampers_oem",
+   "slot": "dampers",
+   "name": "Stock dampers",
+   "brand": "akira",
+   "price": 200,
+   "weight": 12,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "zeta_bump": 0.24,
+    "zeta_rebound": 0.38
+   },
+   "info": "Factory dampers.",
+   "gen": true
+  },
+  {
+   "id": "vesper_pads_oem",
+   "slot": "brake_pads",
+   "name": "Factory pads",
+   "brand": "akira",
+   "price": 80,
+   "weight": 2,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "mu": 0.38,
+    "fade_c": 380
+   },
+   "info": "Fade when hot.",
+   "gen": true
+  },
+  {
+   "id": "vesper_rotors_oem",
+   "slot": "rotors",
+   "name": "Factory 270 mm rotors",
+   "brand": "akira",
+   "price": 180,
+   "weight": 26,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "diameter_mm": 270,
+    "min_wheel_in": 14
+   },
+   "info": "Brake torque = clamp force x friction x radius.",
+   "gen": true
+  },
+  {
+   "id": "vesper_sway_oem",
+   "slot": "sway_bars",
+   "name": "Factory anti-roll bars",
+   "brand": "akira",
+   "price": 120,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "vesper"
+   ],
+   "stats": {
+    "front": 22,
+    "rear": 16
+   },
+   "info": "Resist body roll by linking left and right suspension.",
+   "gen": true
+  },
+  {
+   "id": "strada_exhaust_oem",
+   "slot": "exhaust",
+   "name": "Strada exhaust",
+   "brand": "kurogane",
+   "price": 280,
+   "weight": 16,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "airflow_hp": 290
+   },
+   "info": "Quiet and restrictive.",
+   "gen": true
+  },
+  {
+   "id": "strada_radiator_oem",
+   "slot": "radiator",
+   "name": "Strada radiator",
+   "brand": "kurogane",
+   "price": 220,
+   "weight": 7,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "cooling_kw": 130
+   },
+   "info": "Rejects engine heat.",
+   "gen": true
+  },
+  {
+   "id": "strada_mounts_oem",
+   "slot": "engine_mounts",
+   "name": "Rubber engine mounts",
+   "brand": "kurogane",
+   "price": 100,
+   "weight": 4,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "stiffness": 0.4
+   },
+   "info": "Isolate vibration.",
+   "gen": true
+  },
+  {
+   "id": "strada_trans_oem",
+   "slot": "transmission",
+   "name": "Strada 5-speed manual",
+   "brand": "kurogane",
+   "price": 900,
+   "weight": 38,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "type": 0,
+    "ratios": [
+     3.321,
+     1.902,
+     1.308,
+     1.0,
+     0.752
+    ],
+    "reverse": 3.4,
+    "torque_limit": 480,
+    "shift_time": 0.28
+   },
+   "info": "Factory gearbox.",
+   "gen": true
+  },
+  {
+   "id": "strada_clutch_oem",
+   "slot": "clutch",
+   "name": "Factory clutch",
+   "brand": "kurogane",
+   "price": 220,
+   "weight": 6.5,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "capacity_nm": 440
+   },
+   "info": "Smooth engagement.",
+   "gen": true
+  },
+  {
+   "id": "strada_diff_oem",
+   "slot": "differential",
+   "name": "Viscous LSD 3.92",
+   "brand": "kurogane",
+   "price": 500,
+   "weight": 26,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "final_drive": 3.92,
+    "lsd_lock": 0.35
+   },
+   "info": "Factory differential.",
+   "gen": true
+  },
+  {
+   "id": "strada_springs_oem",
+   "slot": "springs",
+   "name": "Stock springs",
+   "brand": "kurogane",
+   "price": 150,
+   "weight": 10,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "rate_front": 40,
+    "rate_rear": 36,
+    "drop_mm": 0,
+    "travel_mm": 130
+   },
+   "info": "Comfort-biased springs.",
+   "gen": true
+  },
+  {
+   "id": "strada_dampers_oem",
+   "slot": "dampers",
+   "name": "Stock dampers",
+   "brand": "kurogane",
+   "price": 200,
+   "weight": 12,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "zeta_bump": 0.24,
+    "zeta_rebound": 0.38
+   },
+   "info": "Factory dampers.",
+   "gen": true
+  },
+  {
+   "id": "strada_pads_oem",
+   "slot": "brake_pads",
+   "name": "Factory pads",
+   "brand": "kurogane",
+   "price": 80,
+   "weight": 2,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "mu": 0.38,
+    "fade_c": 380
+   },
+   "info": "Fade when hot.",
+   "gen": true
+  },
+  {
+   "id": "strada_rotors_oem",
+   "slot": "rotors",
+   "name": "Factory 296 mm rotors",
+   "brand": "kurogane",
+   "price": 180,
+   "weight": 26,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "diameter_mm": 296,
+    "min_wheel_in": 15
+   },
+   "info": "Brake torque = clamp force x friction x radius.",
+   "gen": true
+  },
+  {
+   "id": "strada_sway_oem",
+   "slot": "sway_bars",
+   "name": "Factory anti-roll bars",
+   "brand": "kurogane",
+   "price": 120,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "strada"
+   ],
+   "stats": {
+    "front": 26,
+    "rear": 18
+   },
+   "info": "Resist body roll by linking left and right suspension.",
+   "gen": true
+  },
+  {
+   "id": "kestrel_sway_oem",
+   "slot": "sway_bars",
+   "name": "Factory anti-roll bars",
+   "brand": "hoshino",
+   "price": 120,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "front": 16,
+    "rear": 8
+   },
+   "info": "Resist body roll by linking left and right suspension.",
+   "gen": true
+  },
+  {
+   "id": "stancelab_sway_adj",
+   "slot": "sway_bars",
+   "name": "Stance Lab adjustable anti-roll bars",
+   "brand": "stancelab",
+   "price": 420,
+   "weight": 7,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "front": 32,
+    "rear": 26
+   },
+   "info": "Stiffer bars: flatter cornering. Front-heavy bias = understeer, rear = oversteer.",
+   "gen": true
+  },
+  {
+   "id": "hoshino_tyre_205_60_15",
+   "slot": "tires",
+   "name": "205/60 R15 touring",
+   "brand": "hoshino",
+   "price": 360,
+   "weight": 36,
+   "quality": 2,
+   "fits": [],
+   "stats": {
+    "width_mm": 205,
+    "aspect": 60,
+    "rim_in": 15,
+    "grip": 0.94,
+    "temp_opt": 70
+   },
+   "info": "Hard-wearing factory tyre.",
+   "gen": true
+  },
+  {
+   "id": "hoshino_tyre_215_55_16",
+   "slot": "tires",
+   "name": "215/55 R16 touring",
+   "brand": "hoshino",
+   "price": 440,
+   "weight": 40,
+   "quality": 2,
+   "fits": [],
+   "stats": {
+    "width_mm": 215,
+    "aspect": 55,
+    "rim_in": 16,
+    "grip": 0.96,
+    "temp_opt": 70
+   },
+   "info": "Factory tyre for big sedans.",
+   "gen": true
+  },
+  {
+   "id": "gripline_sport_225_45_16",
+   "slot": "tires",
+   "name": "Gripline Sport 225/45 R16",
+   "brand": "gripline",
+   "price": 620,
+   "weight": 40,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "width_mm": 225,
+    "aspect": 45,
+    "rim_in": 16,
+    "grip": 1.05,
+    "temp_opt": 80
+   },
+   "info": "Sticky street tyre.",
+   "gen": true
+  },
+  {
+   "id": "gripline_rcomp_235_45_16",
+   "slot": "tires",
+   "name": "Gripline R-Comp 235/45 R16",
+   "brand": "gripline",
+   "price": 900,
+   "weight": 42,
+   "quality": 4,
+   "fits": [],
+   "stats": {
+    "width_mm": 235,
+    "aspect": 45,
+    "rim_in": 16,
+    "grip": 1.2,
+    "temp_opt": 92
+   },
+   "info": "Semi-slick: needs heat, wears fast.",
+   "gen": true
+  },
+  {
+   "id": "akira_alloy_15x65",
+   "slot": "wheels",
+   "name": "Akira 15x6.5 ET40 alloys",
+   "brand": "hoshino",
+   "price": 520,
+   "weight": 30,
+   "quality": 2,
+   "fits": [],
+   "stats": {
+    "diameter_in": 15,
+    "width_in": 6.5,
+    "offset_mm": 40,
+    "style": 1
+   },
+   "info": "Factory alloys.",
+   "gen": true
+  },
+  {
+   "id": "kurogane_alloy_16x7",
+   "slot": "wheels",
+   "name": "Kurogane 16x7 ET40 alloys",
+   "brand": "hoshino",
+   "price": 680,
+   "weight": 34,
+   "quality": 2,
+   "fits": [],
+   "stats": {
+    "diameter_in": 16,
+    "width_in": 7.0,
+    "offset_mm": 40,
+    "style": 2
+   },
+   "info": "Factory alloys.",
+   "gen": true
+  },
+  {
+   "id": "stancelab_mesh_16x8",
+   "slot": "wheels",
+   "name": "Stance Lab Mesh 16x8 ET20",
+   "brand": "stancelab",
+   "price": 900,
+   "weight": 31,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "diameter_in": 16,
+    "width_in": 8.0,
+    "offset_mm": 20,
+    "style": 1
+   },
+   "info": "Classic mesh, aggressive offset.",
+   "gen": true
+  },
+  {
+   "id": "kinetic_forged_16x9",
+   "slot": "wheels",
+   "name": "Kinetic Forged 16x9 ET5 deep dish",
+   "brand": "kinetic",
+   "price": 2100,
+   "weight": 26,
+   "quality": 5,
+   "fits": [],
+   "stats": {
+    "diameter_in": 16,
+    "width_in": 9.0,
+    "offset_mm": 5,
+    "style": 2
+   },
+   "info": "Deep-dish forged. Maximum stance, maximum poke.",
+   "gen": true
+  },
+  {
+   "id": "ironbridge_rotors_300",
+   "slot": "rotors",
+   "name": "Ironbridge 300 mm big brake kit",
+   "brand": "ironbridge",
+   "price": 1250,
+   "weight": 28,
+   "quality": 4,
+   "fits": [],
+   "stats": {
+    "diameter_mm": 300,
+    "min_wheel_in": 16
+   },
+   "info": "Big rotors, 4-pot calipers. Needs 16-inch wheels.",
+   "gen": true
+  },
+  {
+   "id": "takuma_trans_6sp",
+   "slot": "transmission",
+   "name": "Takuma 6-speed dog box",
+   "brand": "takuma",
+   "price": 4200,
+   "weight": 34,
+   "quality": 5,
+   "fits": [],
+   "stats": {
+    "type": 0,
+    "ratios": [
+     3.2,
+     2.2,
+     1.65,
+     1.3,
+     1.07,
+     0.9
+    ],
+    "reverse": 3.2,
+    "torque_limit": 650,
+    "shift_time": 0.16,
+    "adjustable": 1
+   },
+   "info": "Close ratios, very fast shifts, handles huge torque.",
+   "gen": true
   }
  ]
 }

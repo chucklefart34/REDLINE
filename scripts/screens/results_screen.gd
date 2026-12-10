@@ -50,4 +50,4 @@ func build_content() -> void:
 		content.add_child(UITheme.button("To the garage", func() -> void: goto("garage"), 60))
 		content.add_child(UITheme.button("Main menu", func() -> void: goto("menu"), 52))
 	else:
-		content.add_child(UITheme.button("Find another car", func() -> void: goto("lot"), 60))
+		content.add_child(UITheme.button("Walk to the used car lot", func() -> void: goto("free", {"on_foot": true}), 60))

@@ -1,44 +1,41 @@
-# Project status — playable loop (Milestones 3–8, first pass)
+# Project status
 
-## Verified by automated tests (69 checks, `tests/test_runner.tscn`)
-- **Physics:** settles at ride height, drives forward, upshifts, holds the limiter, 0–100 km/h in 8.1 s
-  (stock) and 6.3 s (turbo), 100–0 km/h in about 33 m, steering direction correct, turbo lag
-  (0.02 bar after 1 s), coolant heats and cools, open diff vs LSD.
-- **Track generation:** circuits and sprints for many seeds, no self-intersection, same seed gives
-  the same track.
-- **Economy:** buying cars and parts, old parts go to storage, selling, repairs, and destroyed parts
-  can only be replaced.
-- **Damage:** impacts by zone, post-race wear, a worn timing belt snaps at high rpm and destroys the
-  pistons, and a totaled car is permanently lost while reputation and history persist.
-- **Race loop:** entry fee, countdown, AI grid, cars race to the finish, results apply prize,
-  reputation and wear.
-- **UI:** every screen and every garage tab builds in landscape and portrait.
-- **Saves:** money, difficulty, car, parts and tune survive save and load with an integrity check.
+## Latest: cars, engine bays, dealership, controllers, UI style, realistic drivetrain
 
-## Verified visually (software-rendered screenshots in `docs/screenshots/`)
-- Night expressway look matching the reference art direction: sodium lamps, light pools, haze, lit
-  skyline, barriers and fences, speed blur, analogue gauges.
-- Port district free roam, garage workshop and menus.
-- Portrait and landscape race HUD.
+### Verified by automated tests (105 checks, `tests/test_runner.tscn`) and the physics validator
+- **Line-up:** Kestrel (FR coupé), Mira (FF hatch), Vesper (turbo fastback), Strada (I6 twin-turbo
+  sedan). Each is drivable with no critical faults and drives on its own wheels; the validator
+  checks power, 0–100 km/h and factory reliability for every car.
+- **Powertrain:** idles in gear at a standstill, the auto clutch launches without bogging,
+  downshifts blip to match revs (3,600 → 5,100 rpm), and with a manual clutch pedal, dumping the
+  clutch stalls the engine and shifting without the clutch grinds (refused). Stock 0–100 km/h is
+  9.2 s; turbo Kestrel 7.3 s.
+- **Tyres, brakes and anti-roll bars:** cold R-comps grip far less than warm ones, hard braking
+  heats the brakes (416 °C) and overheated organic pads fade, and stiffer anti-roll bars measurably
+  reduce body roll.
+- **Engine bay:** builds for every car; internals appear in x-ray when selected; the hood opens; a
+  ported head looks different from stock; worn parts look corroded; the wear check flags them.
+- **Dealership and lot:** every model listed, higher tiers locked by reputation, buying on foot at
+  the lot spawns the car at the exit, trade-in credit is applied and the old run ends as "Traded in",
+  and driving into the marker offers to enter.
+- Plus every earlier check: physics, track generation, economy, damage and car loss, a full AI race,
+  all screens in both orientations, and saves.
 
-## Calibrations found by testing
-- Godot's default rigid-body damping acted as a parachute, so it's disabled.
-- Godot's raycast suspension settles about 1.8× deeper than its documented formula, so stiffness is
-  scaled and the wheel visuals are offset. Measured: the tyres sit within 1 mm of the road, and
-  lowering springs visibly tuck the tyres.
-- `set_anchors_preset` on in-tree nodes keeps a zero size, so `set_anchors_and_offsets_preset` is used.
+### Verified visually (software-rendered screenshots in `docs/screenshots/`)
+Line-up, engine bay with highlight, dealership showroom with the sales panel, race at night, and the
+new UI style.
 
-## Not yet verified on real hardware
-Touch feel, iPhone frame rate with 4–6 AI cars and real audio output have only been tested on a
-Linux CI box and with software rendering.
+### Not yet verified on real hardware
+Xbox controller and Logitech G27 input (the code follows Godot's joypad API, and the wheel wizard
+detects axes and buttons, but nothing has been tested on a physical device), touch feel, iPhone
+frame rate, audio.
 
-## Known simplifications and next steps
+## Known limits / next
 | Area | Now | Next |
 |---|---|---|
-| Cars | One platform (Kestrel) in many builds and colours | More fictional chassis (FF hatch, turbo sedan, AWD) |
-| Alignment | Not adjustable | Camber, toe and caster affecting grip and wear; camber shown on the car |
-| Visual damage | Paint dulls with body damage | Dents, missing bumpers, smoke |
-| Garage | 3D workshop + panels | Lift, hood-open view, install animations |
-| AI | Racing line + speed planning, lane offsets | Overtaking, blocking, rival personalities |
-| Day/dusk | Night only | Time-of-day variants from the day reference shots |
-| Audio | Synthesised engine | Tyre squeal, impacts, ambience |
+| Wheels | Calibrated axes/buttons, no force feedback (Godot has no FFB API) | FFB via a native plugin (GDExtension) |
+| Visual damage | Paint dulls | Dents, hanging bumpers, smoke |
+| Alignment | Not adjustable | Camber/toe/caster with visible camber |
+| AI | Racing line + speed planning | Overtaking, blocking, personalities |
+| Day/dusk | Night only | Time-of-day variants |
+| Garage | Engine bay, hood, highlights | Lift, wheel-off suspension view, install animations |

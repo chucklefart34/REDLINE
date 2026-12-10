@@ -12,8 +12,8 @@ var _screen: Control
 var _event: Dictionary = {}
 
 var SCREENS := {
-	"menu": MainMenuScreen, "garage": GarageScreen, "events": EventsScreen, "lot": LotScreen,
-	"results": ResultsScreen, "settings": SettingsScreen,
+	"menu": MainMenuScreen, "garage": GarageScreen, "events": EventsScreen,
+	"results": ResultsScreen, "settings": SettingsScreen, "controls": ControlsScreen,
 }
 
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(_layer)
 	var args := _args()
 	var start := String(args.get("goto", "menu"))
-	if start in ["race", "free", "garage", "events"] and GameState.build == null:
+	if start in ["race", "garage", "events"] and GameState.build == null:
 		GameState.buy_car({"price": 0, "build": GameState.lot_offers[0]["build"]})
 		if _args().has("autodrive"):
 			for slot: String in GameState.build.installed.keys():
@@ -34,6 +34,19 @@ func _ready() -> void:
 		goto("race", GameState.event_offers[1])
 	else:
 		goto(start)
+	if args.has("bay") and world != null:
+		# Debug: open the hood on a part, e.g. --bay=head
+		await get_tree().create_timer(0.5).timeout
+		world.focus_part(String(args["bay"]))
+	if args.has("teleport") and session is FreeRoamSession:
+		# Debug: --teleport=dealer|lot
+		var fr := session as FreeRoamSession
+		var loc: Dictionary = fr.map.locations[String(args["teleport"])]
+		fr.car.reset_to(Transform3D(Basis(Vector3.UP, PI if String(args["teleport"]) == "dealer" else 0.0), loc["pos"] + Vector3(0, 0.7, -14.0 if String(args["teleport"]) == "dealer" else 12.0)))
+		fr.car.player_controlled = false
+		if args.has("shop"):
+			await get_tree().create_timer(1.0).timeout
+			fr.open_shop(String(args["teleport"]))
 	if args.has("shot"):
 		_screenshot(String(args["shot"]), float(args.get("shot-delay", 4.0)))
 
@@ -82,7 +95,8 @@ func _start_session(kind: String, arg: Variant) -> void:
 		var fs := FreeRoamSession.new()
 		session = fs
 		add_child(fs)
-		fs.start_free_roam(GameState.build)
+		var foot := arg is Dictionary and bool((arg as Dictionary).get("on_foot", false))
+		fs.start_free_roam(GameState.build, foot or GameState.build == null)
 	session.exit_requested.connect(_on_session_done.bind(kind))
 	if _args().has("autodrive"):
 		# Debug/visual checks: let the AI drive the player's car.
@@ -102,6 +116,9 @@ func _on_session_done(result: Dictionary, kind: String) -> void:
 	if kind == "race":
 		GameState.apply_race_result(_event, result)
 	else:
+		if bool(result.get("no_car", false)) or GameState.build == null:
+			goto.call_deferred("menu")
+			return
 		GameState.last_result = result.duplicate()
 		GameState.last_result["free_roam"] = true
 		if DamageModel.is_totaled(GameState.build):

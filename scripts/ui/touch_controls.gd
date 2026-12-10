@@ -134,7 +134,7 @@ func _release_all() -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UITheme.font_button()
 	for z: String in zones.keys():
 		var rect: Rect2 = zones[z]
 		var active := _pressed.has(z)

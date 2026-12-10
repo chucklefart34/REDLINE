@@ -43,6 +43,8 @@ func rebuild() -> void:
 	scroll.add_child(content)
 	_frame_car(portrait)
 	build_content()
+	UITheme.animate_in(panel)
+	UITheme.focus_first(content)
 
 
 func panel_width_landscape() -> float:
@@ -72,11 +74,12 @@ func build_content() -> void:
 	pass
 
 
+var back_target := ""
+
+
 func header(title: String, back_to: String = "menu") -> void:
-	var row := HBoxContainer.new()
-	var l := UITheme.label(title, 28, UITheme.ACCENT)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
+	back_target = back_to
+	var row := UITheme.header(title)
 	var money := UITheme.label(UITheme.money(GameState.money), 22, UITheme.MINT)
 	money.autowrap_mode = TextServer.AUTOWRAP_OFF
 	row.add_child(money)
@@ -85,6 +88,12 @@ func header(title: String, back_to: String = "menu") -> void:
 		b.custom_minimum_size.x = 110
 		row.add_child(b)
 	content.add_child(row)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if back_target != "" and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		router.goto(back_target)
 
 
 func sep() -> void:

@@ -43,7 +43,7 @@ func _to_px(rect: Rect2, rpm: float, v: float, vmax: float) -> Vector2:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UITheme.font_body()
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.05, 0.06, 0.9))
 	var plot := Rect2(Vector2(44, 30), size - Vector2(88, 60))
 	var vmax := 250.0
