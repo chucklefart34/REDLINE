@@ -838,7 +838,8 @@
    "stats": {
     "diameter_in": 14,
     "width_in": 5.5,
-    "offset_mm": 35
+    "offset_mm": 35,
+    "style": 0
    },
    "info": "Heavy but tough."
   },
@@ -854,7 +855,8 @@
    "stats": {
     "diameter_in": 15,
     "width_in": 7.0,
-    "offset_mm": 25
+    "offset_mm": 25,
+    "style": 1
    },
    "info": "Cast mesh design. Lower offset pushes the wheel outward \u2014 wider track, more poke."
   },
@@ -870,7 +872,8 @@
    "stats": {
     "diameter_in": 15,
     "width_in": 8.0,
-    "offset_mm": 10
+    "offset_mm": 10,
+    "style": 2
    },
    "info": "Deep-dish forged wheel. Very light \u2014 less unsprung mass, sharper response. Aggressive fitment."
   },

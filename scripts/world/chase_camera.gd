@@ -1,17 +1,22 @@
 class_name ChaseCamera
 extends Camera3D
-## Smoothed chase camera with three views: chase, bumper, and a slow showroom orbit.
+## Low, wide chase camera like the reference shots, plus far chase, bumper and showroom orbit.
 
-enum Mode { CHASE, BUMPER, ORBIT }
+enum Mode { CHASE, FAR, BUMPER, ORBIT }
 
 var target: Node3D
 var mode := Mode.CHASE
-var _orbit_angle := 0.0
+var orbit_yaw := 0.6
+var orbit_pitch := 0.18
+var orbit_dist := 5.6
+var auto_orbit := true
+var _shake := 0.0
 
 
 func _ready() -> void:
-	fov = 62.0
-	far = 600.0
+	fov = 72.0
+	far = 1800.0
+	near = 0.08
 
 
 func cycle_mode() -> void:
@@ -25,24 +30,34 @@ func _physics_process(delta: float) -> void:
 	var fwd := t.basis.z
 	fwd.y = 0.0
 	if fwd.length() < 0.01:
-		fwd = Vector3.FORWARD
+		fwd = Vector3.BACK
 	fwd = fwd.normalized()
 	var speed := 0.0
 	if target is RigidBody3D:
 		speed = (target as RigidBody3D).linear_velocity.length()
 	match mode:
-		Mode.CHASE:
-			var desired := t.origin - fwd * (5.6 + speed * 0.03) + Vector3.UP * 1.9
+		Mode.CHASE, Mode.FAR:
+			var far_k := 1.0 if mode == Mode.CHASE else 1.6
+			var desired := t.origin - fwd * (4.7 * far_k + speed * 0.02) + Vector3.UP * (1.3 * far_k)
+			# Move with the car first, then smooth: no steady-state lag at speed.
+			if target is RigidBody3D:
+				global_position += (target as RigidBody3D).linear_velocity * delta
 			global_position = global_position.lerp(desired, clampf(delta * 6.0, 0.0, 1.0))
-			look_at(t.origin + fwd * 2.5 + Vector3.UP * 0.8, Vector3.UP)
-			fov = lerpf(fov, 62.0 + clampf(speed * 0.35, 0.0, 18.0), delta * 2.0)
+			_shake = lerpf(_shake, clampf((speed - 25.0) / 40.0, 0.0, 1.0), delta * 2.0)
+			var jitter := Vector3(randf() - 0.5, randf() - 0.5, 0) * 0.025 * _shake
+			look_at(t.origin + fwd * 4.0 + Vector3.UP * 0.75 + jitter, Vector3.UP)
+			# Portrait keeps the horizontal field of view instead, so the road stays wide.
+			keep_aspect = Camera3D.KEEP_WIDTH if UIManager.is_portrait else Camera3D.KEEP_HEIGHT
+			var base := 82.0 if UIManager.is_portrait else 70.0
+			fov = lerpf(fov, base + clampf(speed * 0.4, 0.0, 22.0), delta * 2.0)
 		Mode.BUMPER:
-			global_transform = Transform3D(t.basis, t.origin + t.basis * Vector3(0, 0.75, 1.9))
+			global_transform = Transform3D(t.basis, t.origin + t.basis * Vector3(0, 0.62, 2.0))
 			rotate_object_local(Vector3.UP, PI)
-			fov = 72.0
+			fov = 78.0
 		Mode.ORBIT:
-			_orbit_angle += delta * 0.35
-			var off := Vector3(sin(_orbit_angle), 0, cos(_orbit_angle)) * 5.5 + Vector3.UP * 1.6
-			global_position = t.origin + off
-			look_at(t.origin + Vector3.UP * 0.5, Vector3.UP)
-			fov = 50.0
+			if auto_orbit:
+				orbit_yaw += delta * 0.18
+			var off := Vector3(sin(orbit_yaw) * cos(orbit_pitch), sin(orbit_pitch), cos(orbit_yaw) * cos(orbit_pitch)) * orbit_dist
+			global_position = t.origin + off + Vector3.UP * 0.5
+			look_at(t.origin + Vector3.UP * 0.55, Vector3.UP)
+			fov = 48.0

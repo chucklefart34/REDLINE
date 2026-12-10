@@ -1,0 +1,52 @@
+class_name LampLightPool
+extends Node3D
+## Object pool of real OmniLights. Mobile GPUs can't afford hundreds of lights, so a handful
+## jump to whichever street lamps are nearest the camera; distant lamps rely on emissive heads
+## and the painted light pools on the road.
+
+const POOL_SIZE := 6
+const UPDATE_EVERY := 0.2
+
+var lamps: Array[Vector3] = []
+var _lights: Array[OmniLight3D] = []
+var _timer := 0.0
+
+
+func _ready() -> void:
+	for i in POOL_SIZE:
+		var l := OmniLight3D.new()
+		l.light_color = Art.SODIUM
+		l.light_energy = 3.4
+		l.omni_range = 28.0
+		l.omni_attenuation = 1.2
+		l.shadow_enabled = false
+		l.visible = false
+		add_child(l)
+		_lights.append(l)
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	if _timer > 0.0 or lamps.is_empty():
+		return
+	_timer = UPDATE_EVERY
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := cam.global_position
+	# Partial selection of the nearest lamps.
+	var best: Array = []
+	for p in lamps:
+		var d := p.distance_squared_to(c)
+		if best.size() < POOL_SIZE:
+			best.append([d, p])
+			best.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+		elif d < float(best[POOL_SIZE - 1][0]):
+			best[POOL_SIZE - 1] = [d, p]
+			best.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for i in _lights.size():
+		if i < best.size():
+			_lights[i].global_position = best[i][1]
+			_lights[i].visible = true
+		else:
+			_lights[i].visible = false

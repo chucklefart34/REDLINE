@@ -1,0 +1,350 @@
+class_name GarageScreen
+extends Screen
+## The garage: everything about the car lives here, separate from racing.
+## PARTS (condition + repairs) · SHOP (buy & fit, with before/after numbers) · STORAGE (spare parts)
+## · TUNE (only what your parts allow) · INSPECT (dyno, specs, mechanic's report, sell car).
+
+const TABS := ["Parts", "Shop", "Storage", "Tune", "Inspect"]
+
+static var tab := 0
+static var shop_slot := "camshaft"
+
+
+func build_content() -> void:
+	header("GARAGE", "menu")
+	if GameState.build == null:
+		content.add_child(UITheme.label("No car in the garage.", 20))
+		return
+	var bar := TabBar.new()
+	for t in TABS:
+		bar.add_tab(t)
+	bar.current_tab = tab
+	bar.clip_tabs = false
+	bar.tab_changed.connect(_on_tab)
+	content.add_child(bar)
+	match tab:
+		0:
+			_parts_tab()
+		1:
+			_shop_tab()
+		2:
+			_storage_tab()
+		3:
+			_tune_tab()
+		4:
+			_inspect_tab()
+
+
+func _cond_color(c: float) -> Color:
+	return Color(1, 0.35, 0.3) if c < 0.4 else (Color(1, 0.78, 0.3) if c < 0.7 else Color(0.5, 1, 0.6))
+
+
+# --- PARTS ---------------------------------------------------------------------------------
+
+func _parts_tab() -> void:
+	var b := GameState.build
+	var all_cost := Economy.repair_all_cost(b)
+	var top := HBoxContainer.new()
+	var ra := UITheme.button("Repair everything (%s)" % UITheme.money(all_cost), _repair_all, 52)
+	ra.disabled = all_cost <= 0 or not GameState.can_afford(all_cost)
+	ra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(ra)
+	content.add_child(top)
+	_row("Body / chassis", "Hoshino %s" % ("(straight)" if b.body_condition > 0.9 else "(dented)"), b.body_condition,
+		Economy.body_repair_cost(b.body_condition), _repair_body)
+	for slot: String in b.slots():
+		if not b.has_part(slot):
+			if not b.is_optional_slot(slot):
+				var miss := UITheme.label("%s: MISSING — buy one in the Shop" % PartsDatabase.slot_name(slot), 17, Color(1, 0.4, 0.3))
+				content.add_child(miss)
+			continue
+		var p := b.part(slot)
+		_row(PartsDatabase.slot_name(slot), "%s %s" % [PartsDatabase.brand_name(String(p.get("brand", ""))), String(p.get("name", ""))],
+			b.condition(slot), Economy.repair_cost(b.part_id(slot), b.condition(slot)), _repair.bind(slot))
+
+
+func _row(slot_label: String, part_label: String, cond: float, cost: int, on_repair: Callable) -> void:
+	var row := HBoxContainer.new()
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(UITheme.label(slot_label, 15, Color(1, 1, 1, 0.55)))
+	var l := UITheme.label(part_label, 17)
+	info.add_child(l)
+	row.add_child(info)
+	var c := UITheme.label("%d%%" % int(cond * 100.0), 18, _cond_color(cond))
+	c.custom_minimum_size = Vector2(56, 0)
+	c.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(c)
+	var btn: Button
+	if cond <= Economy.DESTROYED:
+		btn = UITheme.button("Destroyed", func() -> void: pass, 46)
+		btn.disabled = true
+	elif cost > 0:
+		btn = UITheme.button("Fix %s" % UITheme.money(cost), on_repair, 46)
+		btn.disabled = not GameState.can_afford(cost)
+	else:
+		btn = UITheme.button("OK", func() -> void: pass, 46)
+		btn.disabled = true
+	btn.custom_minimum_size.x = 120
+	row.add_child(btn)
+	content.add_child(row)
+
+
+func _repair(slot: String) -> void:
+	GameState.repair_part(slot)
+	rebuild()
+
+
+func _repair_all() -> void:
+	GameState.repair_body()
+	for slot: String in GameState.build.installed.keys():
+		GameState.repair_part(slot)
+	rebuild()
+
+
+# --- SHOP ----------------------------------------------------------------------------------
+
+func _shop_tab() -> void:
+	var b := GameState.build
+	var pick := OptionButton.new()
+	pick.custom_minimum_size = Vector2(0, 52)
+	var slots := b.slots()
+	for i in slots.size():
+		pick.add_item(PartsDatabase.slot_name(slots[i]))
+		if slots[i] == shop_slot:
+			pick.select(i)
+	pick.item_selected.connect(_on_shop_slot.bind(slots))
+	content.add_child(pick)
+	var current := b.part(shop_slot)
+	if not current.is_empty():
+		content.add_child(UITheme.label("Fitted: %s (%d%%). %s" % [String(current.get("name", "")), int(b.condition(shop_slot) * 100.0), String(current.get("info", ""))], 15, Color(1, 1, 1, 0.65)))
+	var before := VehicleSpec.from_build(b)
+	var max_quality := GameState.tier() + 3
+	for p: Dictionary in PartsDatabase.compatible_parts(shop_slot, b.def):
+		var pid := String(p["id"])
+		if pid == b.part_id(shop_slot):
+			continue
+		var card := PanelContainer.new()
+		var box := VBoxContainer.new()
+		card.add_child(box)
+		var price := int(p.get("price", 0))
+		box.add_child(UITheme.label("%s %s — %s" % [PartsDatabase.brand_name(String(p.get("brand", ""))), String(p.get("name", pid)), UITheme.money(price)], 18, UITheme.ACCENT))
+		box.add_child(UITheme.label(String(p.get("info", "")), 15, Color(1, 1, 1, 0.7)))
+		# Before/after preview: fit it to a copy of the car and compare.
+		var test := VehicleBuild.from_dict(b.to_dict())
+		test.install(shop_slot, pid, 1.0)
+		var after := VehicleSpec.from_build(test)
+		box.add_child(UITheme.label(_delta_text(before, after), 15, UITheme.MINT))
+		var locked := int(p.get("quality", 1)) > max_quality
+		var buy := UITheme.button("Locked — reach %d rep" % ((int(p.get("quality", 1)) - 3) * GameState.REP_PER_TIER) if locked else "Buy & fit (%s)" % UITheme.money(price), _buy.bind(pid), 50)
+		buy.disabled = locked or not GameState.can_afford(price)
+		box.add_child(buy)
+		content.add_child(card)
+
+
+func _delta_text(a: VehicleSpec, b: VehicleSpec) -> String:
+	var parts: PackedStringArray = []
+	var dhp := b.engine.peak_hp() - a.engine.peak_hp()
+	var dnm := b.engine.peak_torque_nm - a.engine.peak_torque_nm
+	var dkg := b.mass_kg - a.mass_kg
+	if absf(dhp) >= 0.5:
+		parts.append("%+d hp" % int(round(dhp)))
+	if absf(dnm) >= 0.5:
+		parts.append("%+d Nm" % int(round(dnm)))
+	if absf(dkg) >= 0.5:
+		parts.append("%+.1f kg" % dkg)
+	if absf(b.grip_mu - a.grip_mu) > 0.005:
+		parts.append("grip %+.2f" % (b.grip_mu - a.grip_mu))
+	if absf(b.engine.rev_limit - a.engine.rev_limit) > 1.0:
+		parts.append("limit %+d rpm" % int(b.engine.rev_limit - a.engine.rev_limit))
+	if not b.drivable and a.drivable:
+		parts.append("⚠ " + String(b.blockers[0]))
+	var crit_a := 0
+	var crit_b := 0
+	for n: Dictionary in a.notes:
+		crit_a += 1 if int(n["severity"]) == 2 else 0
+	for n: Dictionary in b.notes:
+		crit_b += 1 if int(n["severity"]) == 2 else 0
+	if crit_b > crit_a:
+		parts.append("⚠ adds a critical warning (see Inspect)")
+	return "Effect: " + (", ".join(parts) if not parts.is_empty() else "no measurable change on its own")
+
+
+func _buy(pid: String) -> void:
+	GameState.buy_and_install(shop_slot, pid)
+	rebuild()
+
+
+# --- STORAGE -------------------------------------------------------------------------------
+
+func _storage_tab() -> void:
+	var b := GameState.build
+	if GameState.inventory.is_empty():
+		content.add_child(UITheme.label("Storage is empty. Parts you replace end up here — refit them or sell them.", 17, Color(1, 1, 1, 0.65)))
+	for i in GameState.inventory.size():
+		var e: Dictionary = GameState.inventory[i]
+		var p := PartsDatabase.get_part(String(e["id"]))
+		var row := HBoxContainer.new()
+		var l := UITheme.label("%s — %s (%d%%)" % [PartsDatabase.slot_name(String(p.get("slot", ""))), String(p.get("name", "")), int(float(e["condition"]) * 100.0)], 16)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var fit := UITheme.button("Fit", _fit.bind(i), 46)
+		row.add_child(fit)
+		var sell := UITheme.button("Sell %s" % UITheme.money(Economy.sell_value(String(e["id"]), float(e["condition"]))), _sell.bind(i), 46)
+		row.add_child(sell)
+		content.add_child(row)
+	sep()
+	content.add_child(UITheme.label("Remove optional parts:", 16, Color(1, 1, 1, 0.6)))
+	for slot: String in b.slots():
+		if b.is_optional_slot(slot) and b.has_part(slot):
+			content.add_child(UITheme.button("Remove %s to storage" % PartsDatabase.slot_name(slot).to_lower(), _remove.bind(slot), 46))
+
+
+# --- TUNE ----------------------------------------------------------------------------------
+
+func _tune_tab() -> void:
+	var b := GameState.build
+	var spec := VehicleSpec.from_build(b)
+	var e := spec.engine
+	var dt := spec.drivetrain
+	var any := false
+	if e.complete and e.ecu_tunable:
+		any = true
+		var ecu_max := b.stat("ecu", "rev_limit", 8000.0)
+		_slider("Rev limit (rpm)", 5000.0, ecu_max, 100.0, e.rev_limit if e.rev_limit_source == "ecu" else ecu_max, "%d", "rev_limit",
+			"The ECU limit can't exceed the weakest mechanical part (%d rpm)." % int(e.mech_rev_limit))
+		if e.induction != EngineModel.Induction.NA:
+			_slider("Boost (bar)", 0.2, e.boost_max, 0.05, b.tune_value("boost_bar", b.stat("forced_induction", "default_boost", 0.5)), "%.2f", "boost_bar",
+				"More boost = more air = more power, heat, knock and stress on the internals.")
+	if dt.complete and dt.fd_adjustable:
+		any = true
+		_slider("Final drive", DrivetrainModel.FD_MIN, DrivetrainModel.FD_MAX, 0.05, dt.final_drive, "%.2f", "final_drive",
+			"Higher number = shorter gearing: harder acceleration, lower top speed in every gear.")
+	if dt.complete and dt.ratios_adjustable:
+		any = true
+		var base := b.stat_array("transmission", "ratios")
+		for i in dt.ratios.size():
+			_slider("Gear %d" % (i + 1), float(base[i]) * 0.8, float(base[i]) * 1.2, 0.01, dt.ratios[i], "%.2f", "gear:%d" % i,
+				"" if i > 0 else "Close gaps keep the engine in its powerband.")
+	if not any:
+		content.add_child(UITheme.label("Nothing to tune yet. A tunable ECU unlocks rev limit (and boost), an adjustable diff unlocks final drive, and a close-ratio gearbox unlocks gear ratios.", 17, Color(1, 1, 1, 0.65)))
+	else:
+		var dyno := DynoGraph.new()
+		dyno.custom_minimum_size = Vector2(0, 220)
+		content.add_child(dyno)
+		dyno.set_engine(spec.engine, false)
+		if dt.complete and e.complete:
+			var speeds: PackedStringArray = []
+			for g in range(1, dt.gear_count() + 1):
+				speeds.append("%d: %d" % [g, int(dt.speed_at(g, e.rev_limit, spec.tire_radius) * 3.6)])
+			content.add_child(UITheme.label("Top speed per gear (km/h)   " + "   ".join(speeds), 16, UITheme.MINT))
+
+
+func _slider(label: String, lo: float, hi: float, step: float, value: float, fmt: String, key: String, hint: String) -> void:
+	var row := HBoxContainer.new()
+	var l := UITheme.label(label, 17)
+	l.custom_minimum_size = Vector2(160, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(l)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = step
+	sl.value = clampf(value, lo, hi)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.custom_minimum_size = Vector2(0, 44)
+	row.add_child(sl)
+	var val := UITheme.label(fmt % sl.value, 17, UITheme.MINT)
+	val.custom_minimum_size = Vector2(70, 0)
+	val.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(val)
+	sl.value_changed.connect(func(v: float) -> void: val.text = fmt % v)
+	sl.drag_ended.connect(_on_slider_released.bind(sl, key))
+	content.add_child(row)
+	if hint != "":
+		content.add_child(UITheme.label(hint, 14, Color(1, 1, 1, 0.5)))
+
+
+func _on_slider_released(changed: bool, sl: HSlider, key: String) -> void:
+	if changed:
+		apply_tune(key, sl.value)
+		rebuild()
+
+
+func apply_tune(key: String, v: float) -> void:
+	var b := GameState.build
+	if key.begins_with("gear:"):
+		var gi := int(key.substr(5))
+		var dt := VehicleSpec.from_build(b).drivetrain
+		var r: Array = []
+		for k in dt.ratios.size():
+			r.append(dt.ratios[k])
+		r[gi] = v
+		b.set_tune("ratios", r)
+	else:
+		b.set_tune(key, v)
+	GameState.save()
+
+
+# --- INSPECT -------------------------------------------------------------------------------
+
+func _inspect_tab() -> void:
+	var b := GameState.build
+	var spec := VehicleSpec.from_build(b)
+	var dyno := DynoGraph.new()
+	dyno.custom_minimum_size = Vector2(0, 230)
+	content.add_child(dyno)
+	dyno.set_engine(spec.engine, false)
+	var e := spec.engine
+	var t := "%d kg · %d hp/t · %s" % [int(spec.mass_kg), int(spec.power_to_weight()), "drivable" if spec.drivable else "NOT DRIVABLE"]
+	if e.complete:
+		t += "\n%.1f L I%d, %.1f:1, limit %d rpm%s" % [e.displacement_l, e.cylinders, e.compression, int(e.rev_limit), (", %.2f bar boost" % e.boost_target) if e.induction != EngineModel.Induction.NA else ""]
+	t += "\nTyres %d mm, grip %.2f · wheels %d\"x%.1f ET%d · drop %d mm" % [int(spec.tire_width_mm), spec.grip_mu, int(spec.wheel_diameter_in), spec.wheel_width_in, int(spec.wheel_offset_mm), int(spec.drop_m * 1000.0)]
+	content.add_child(UITheme.label(t, 16, UITheme.MINT))
+	sep()
+	content.add_child(UITheme.label("MECHANIC'S INSPECTION", 20, UITheme.ACCENT))
+	for n: Dictionary in spec.notes:
+		var sev := int(n["severity"])
+		var col := Color(1, 0.4, 0.33) if sev == 2 else (Color(1, 0.78, 0.3) if sev == 1 else Color(0.62, 0.75, 0.85))
+		var tag := "CRITICAL" if sev == 2 else ("WARNING" if sev == 1 else "NOTE")
+		content.add_child(UITheme.label("● %s  %s" % [tag, String(n["text"])], 15, col))
+	sep()
+	var value := Economy.car_value(b)
+	content.add_child(UITheme.button("Sell this car (%s) — ends the run" % UITheme.money(value), _sell_car, 52))
+
+
+# --- Callbacks -----------------------------------------------------------------------------
+
+func _on_tab(i: int) -> void:
+	tab = i
+	rebuild()
+
+
+func _repair_body() -> void:
+	GameState.repair_body()
+	rebuild()
+
+
+func _on_shop_slot(i: int, slots: Array) -> void:
+	shop_slot = String(slots[i])
+	rebuild()
+
+
+func _fit(i: int) -> void:
+	GameState.install_from_inventory(i)
+	rebuild()
+
+
+func _sell(i: int) -> void:
+	GameState.sell_inventory(i)
+	rebuild()
+
+
+func _remove(slot: String) -> void:
+	GameState.remove_to_inventory(slot)
+	rebuild()
+
+
+func _sell_car() -> void:
+	GameState.sell_car()
+	goto("menu")

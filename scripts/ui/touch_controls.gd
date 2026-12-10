@@ -20,7 +20,7 @@ const LABELS := {"left": "◀", "right": "▶", "gas": "GAS", "brake": "BRAKE", 
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIManager.layout_changed.connect(func(_p: bool) -> void: relayout())
 	resized.connect(relayout)

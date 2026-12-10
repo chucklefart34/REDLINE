@@ -22,6 +22,7 @@ PartsDatabase="*res://scripts/autoload/parts_database.gd"
 GameInput="*res://scripts/autoload/game_input.gd"
 UIManager="*res://scripts/autoload/ui_manager.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
+GameState="*res://scripts/autoload/game_state.gd"
 
 [display]
 

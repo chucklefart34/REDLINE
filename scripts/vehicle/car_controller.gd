@@ -4,9 +4,14 @@ extends VehicleBody3D
 ## installs changes how the car drives. Front of the car is +Z.
 
 signal shifted(gear: int)
+signal impacted(energy_j: float, local_dir: Vector3)
+signal failed(text: String)
 
 const ATTACH_Y := 0.35         # suspension mount height above the chassis origin
 const STOCK_SAG := 0.10        # static compression used to place the body at stock ride height
+## Measured calibration: Godot's raycast suspension settles ~1.8x deeper than the textbook
+## stiffness*compression*mass model predicts, so spring stiffness is scaled to hit the real rate.
+const STIFF_CAL := 1.8
 const THERMAL_MASS_KJ := 30.0  # coolant + block heat capacity, kJ/K
 const AMBIENT_C := 25.0
 const OVERHEAT_C := 112.0
@@ -32,6 +37,25 @@ var overheating := false
 var power_kw := 0.0
 ## Abuse counters consumed by the damage model (Milestone 6).
 var stress_log := {"overheat_s": 0.0, "knock_s": 0.0, "limiter_s": 0.0, "clutch_slip_s": 0.0, "max_rpm": 0.0}
+## Trip statistics for wear (distance, braking energy, wheelspin time).
+var trip := {"distance_m": 0.0, "brake_kj": 0.0, "slip_s": 0.0}
+
+## Input source. The player reads Input actions; AI drivers write these fields instead.
+var player_controlled := true
+var ai_throttle := 0.0
+var ai_brake := 0.0
+var ai_steer := 0.0
+var ai_handbrake := false
+## Held at the start line during the countdown.
+var frozen := false
+var engine_dead := false
+var damage_enabled := false
+var overheat_crit_s := 0.0
+var body: CarBody
+var headlight: SpotLight3D
+var _prev_vel := Vector3.ZERO
+var _impact_cooldown := 0.0
+var _fail_rng := RandomNumberGenerator.new()
 
 var _wheels: Array[VehicleWheel3D] = []
 var _driven: Array[VehicleWheel3D] = []
@@ -74,8 +98,9 @@ func setup(s: VehicleSpec) -> void:
 	cabin.position = Vector3(0, 0.9, -0.25)
 	add_child(cabin)
 
-	var visual := CarVisual.build(s)
-	add_child(visual)
+	body = CarVisual.build(s)
+	add_child(body)
+	_fail_rng.randomize()
 
 	var track_f := float(d.get("track_front", 1.42)) / 2.0 + s.track_delta_m
 	var track_r := float(d.get("track_rear", 1.42)) / 2.0 + s.track_delta_m
@@ -92,19 +117,23 @@ func setup(s: VehicleSpec) -> void:
 		w.wheel_radius = s.tire_radius
 		# Godot multiplies stiffness by chassis mass, so stiffness = spring rate / total mass gives the right ride frequency.
 		var rate := (s.spring_front_nmm if front else s.spring_rear_nmm) * 1000.0
-		var stiff := rate / s.mass_kg
+		var stiff := rate / s.mass_kg * STIFF_CAL
 		w.suspension_stiffness = stiff
 		# With Godot's mass-scaled spring/damper, damping ratio zeta = damping / sqrt(stiffness).
 		w.damping_compression = s.zeta_bump * sqrt(stiff)
 		w.damping_relaxation = s.zeta_rebound * sqrt(stiff)
 		var sag := 9.81 / (4.0 * stiff)
 		# Rest length places the body at stock height, then the springs' drop lowers it.
-		w.wheel_rest_length = maxf(0.05, sag + (STOCK_SAG * 0.6) - s.drop_m)
+		w.wheel_rest_length = maxf(0.05, sag * 2.0 + (STOCK_SAG * 0.6) - s.drop_m)
 		w.suspension_travel = s.travel_m
 		w.suspension_max_force = s.mass_kg * 9.81 * 1.6
 		w.wheel_friction_slip = s.grip_mu * VehicleSpec.GRIP_SCALE
 		w.wheel_roll_influence = 0.25
-		w.add_child(CarVisual.build_wheel(s, i % 2 == 0))
+		var wv := CarVisual.build_wheel(s, i % 2 == 0)
+		# Measured: Godot draws the wheel node slightly below the true ray contact
+		# (about 1.2 cm + 45% of static sag), so lift the visual to sit on the road.
+		wv.position.y = 0.012 + 0.45 * sag
+		w.add_child(wv)
 		add_child(w)
 		_wheels.append(w)
 		if w.use_as_traction:
@@ -121,13 +150,21 @@ func _physics_process(delta: float) -> void:
 		return
 	var fwd := global_transform.basis.z
 	speed_ms = linear_velocity.dot(fwd)
-	var thr_in := Input.get_action_strength("accelerate")
-	var brk_in := Input.get_action_strength("brake")
-	var steer_in := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
-	var handbrake := Input.is_action_pressed("handbrake")
+	var thr_in := ai_throttle
+	var brk_in := ai_brake
+	var steer_in := ai_steer
+	var handbrake := ai_handbrake
+	if player_controlled:
+		thr_in = Input.get_action_strength("accelerate")
+		brk_in = Input.get_action_strength("brake")
+		steer_in = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
+		handbrake = Input.is_action_pressed("handbrake")
 
-	if not spec.drivable:
+	if not spec.drivable or engine_dead:
 		thr_in = 0.0
+	if frozen:
+		thr_in = 0.0
+		brk_in = 1.0
 
 	# --- Gear selection ---------------------------------------------------------
 	if auto_transmission:
@@ -138,9 +175,9 @@ func _physics_process(delta: float) -> void:
 			brk_in = t
 		_auto_shift(thr_in)
 	else:
-		if Input.is_action_just_pressed("shift_up"):
+		if player_controlled and Input.is_action_just_pressed("shift_up"):
 			_request_shift(gear + 1)
-		if Input.is_action_just_pressed("shift_down"):
+		if player_controlled and Input.is_action_just_pressed("shift_down"):
 			_request_shift(gear - 1)
 
 	# --- Steering (speed sensitive, smoothed) -------------------------------------
@@ -209,6 +246,9 @@ func _physics_process(delta: float) -> void:
 		var net := eng.torque_at(engine_rpm, boost_frac) * throttle * derate - eng.engine_brake_torque(engine_rpm) * 1.5
 		engine_rpm += net / eng.inertia * delta * 60.0 / TAU
 	engine_rpm = clampf(engine_rpm, EngineModel.IDLE_RPM, eng.rev_limit + 150.0)
+	if engine_dead:
+		drive_torque = minf(drive_torque, 0.0)
+		engine_rpm = maxf(0.0, coupled_rpm_for_display(ratio))
 	power_kw = maxf(0.0, drive_torque) * engine_rpm / 9549.0 if coupled else 0.0
 	_update_thermal(delta)
 	_update_stress_log(delta)
@@ -243,6 +283,15 @@ func _physics_process(delta: float) -> void:
 	var drag := 0.5 * 1.225 * spec.drag_cda * v.length_squared() + 0.013 * spec.mass_kg * 9.81 * clampf(v.length(), 0.0, 1.0)
 	if v.length() > 0.1:
 		apply_central_force(-v.normalized() * drag)
+	_track_trip(delta)
+	_detect_impact(delta)
+	if damage_enabled and not engine_dead:
+		var ev := DamageModel.live_tick(self, delta, _fail_rng)
+		if not ev.is_empty():
+			engine_dead = bool(ev.get("fatal", true))
+			failed.emit(String(ev["text"]))
+	if body != null:
+		body.set_brake(brk_in > 0.05 or frozen)
 
 
 func _auto_reverse_logic(thr_in: float, brk_in: float, delta: float) -> void:
@@ -305,11 +354,7 @@ func gear_label() -> String:
 func reset_upright() -> void:
 	var t := global_transform
 	var yaw := atan2(t.basis.z.x, t.basis.z.z)
-	global_transform = Transform3D(Basis(Vector3.UP, yaw), t.origin + Vector3.UP * 1.0)
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
-	engine_rpm = EngineModel.IDLE_RPM
-	_force_gear(1 if spec.drivetrain.gear_count() > 0 else 0)
+	reset_to(Transform3D(Basis(Vector3.UP, yaw), t.origin + Vector3.UP * 1.0))
 
 
 ## Differential: compares the two driven wheels. If one is spinning faster or is in the air,
@@ -354,3 +399,57 @@ func _update_stress_log(delta: float) -> void:
 		if spec.engine.knock_index(1.0 + boost_bar) > EngineModel.KNOCK_LIMIT and not spec.engine.ecu_tunable:
 			stress_log["knock_s"] += delta
 	stress_log["max_rpm"] = maxf(float(stress_log["max_rpm"]), engine_rpm)
+
+
+func coupled_rpm_for_display(ratio: float) -> float:
+	var wheel_rpm := absf(speed_ms) / (TAU * spec.tire_radius) * 60.0
+	return wheel_rpm * absf(ratio) if ratio != 0.0 else 0.0
+
+
+func _track_trip(delta: float) -> void:
+	trip["distance_m"] += absf(speed_ms) * delta
+	if brake_input > 0.05 and absf(speed_ms) > 1.0:
+		# Work done by the brakes ~ brake force x distance.
+		trip["brake_kj"] += spec.brake_force_n * brake_input * absf(speed_ms) * delta / 1000.0
+	if wheelspin:
+		trip["slip_s"] += delta
+
+
+## Detects collisions from sudden velocity changes (much harder than braking can produce).
+func _detect_impact(delta: float) -> void:
+	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
+	var v := linear_velocity
+	var dv := _prev_vel - v
+	_prev_vel = v
+	dv.y *= 0.3   # landing on suspension isn't a crash
+	var decel := dv.length() / maxf(delta, 0.0001)
+	if decel > 45.0 and _impact_cooldown <= 0.0 and dv.length() > 1.2:
+		var energy := 0.5 * mass * dv.length_squared()
+		var local := global_transform.basis.inverse() * dv.normalized()
+		_impact_cooldown = 0.25
+		impacted.emit(energy, local)
+
+
+func add_headlights() -> void:
+	headlight = SpotLight3D.new()
+	headlight.light_color = Color(1.0, 0.95, 0.85)
+	headlight.light_energy = 6.0
+	headlight.spot_range = 60.0
+	headlight.spot_angle = 32.0
+	headlight.spot_attenuation = 0.8
+	headlight.shadow_enabled = false
+	headlight.position = Vector3(0, 0.65, 2.3)
+	headlight.rotation = Vector3(-0.08, PI, 0)
+	add_child(headlight)
+	body.set_headlights(true)
+
+
+func reset_to(t: Transform3D) -> void:
+	global_transform = t
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_prev_vel = Vector3.ZERO
+	_impact_cooldown = 0.5
+	if not engine_dead:
+		engine_rpm = EngineModel.IDLE_RPM
+	_force_gear(1 if spec.drivetrain.gear_count() > 0 else 0)

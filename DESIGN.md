@@ -10,6 +10,12 @@
 ## Core loop
 BUY → DISASSEMBLE → BUILD → MODIFY → TUNE → RACE → EARN → UPGRADE → RISK EVERYTHING
 
+## Game structure (as built)
+Menu → **Garage** (separate screen: repair, shop, storage, tune, inspect) → **Race** (pick one of three
+events, each with a freshly generated night expressway; countdown, AI grid, laps or sprint) →
+**Results + mechanic's report** → back to the garage. **Free roam** in the port district at any time.
+Losing the car sends you to the **used car lot** for the next run.
+
 ## Run structure (roguelite)
 - A **run** = one car's life. It starts at purchase and ends when the car is sold, parted out, or destroyed.
 - **Meta-progression** (persists): reputation tier, unlocked markets/venues, part blueprints (cheaper/rarer parts appear), garage upgrades (lift, engine stand, dyno, tyre machine), mechanic skill notes ("codex" of faults you've diagnosed).
@@ -60,13 +66,13 @@ Data-driven: parts and vehicles live in `data/*.json`. New parts and cars need n
 | RaceManager, damage | — | M6 |
 
 ## Milestones
-1. Project + vehicle prototype ← **current**
-2. Modular engine & transmission (deeper: turbo/supercharger, boost, temperature over time, LSD)
+1. Project + vehicle prototype ✔
+2. Modular engine & transmission ✔ (turbo/supercharger, boost, knock, temperature, LSD)
 3. Suspension, wheels, tyres, stance (camber/toe/caster, offsets, stretch, visual fitment)
 4. 3D garage: lift, hood, install/remove with time and tools
 5. Tuning (ECU maps, gear ratios, alignment) + full mechanic inspection
-6. Racing events + damage model
-7. Economy, used market, permanent loss, difficulty modes
-8. Full separate portrait/landscape interfaces
+6. Racing events + damage model ✔ (first pass)
+7. Economy, used market, permanent loss, difficulty modes ✔ (first pass)
+8. Full separate portrait/landscape interfaces ✔ (first pass)
 9. Progression, content, audio, visual polish
 10. Optimisation and iOS export

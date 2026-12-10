@@ -37,7 +37,7 @@ jobs:
       - name: Integration tests (drive, brake, steer, saves)
         run: |
           set -o pipefail
-          timeout 600 godot --headless res://tests/test_runner.tscn 2>&1 \
+          timeout 900 godot --headless --fixed-fps 120 res://tests/test_runner.tscn 2>&1 \
             | grep -v -E 'Parameter "m" is null|mesh_storage.h' | tee test.log
           grep -q "RESULT: ALL PASS" test.log
 

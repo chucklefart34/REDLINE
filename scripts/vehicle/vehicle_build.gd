@@ -12,12 +12,18 @@ var installed: Dictionary = {}
 ## Player tuning (only honoured when the installed parts allow it), e.g.
 ## {"boost_bar": 0.8, "rev_limit": 8200, "final_drive": 4.6, "ratios": [3.1, 2.0, ...]}
 var tune: Dictionary = {}
+## Chassis/body integrity 0..1. Reaching 0 means the car is totaled (permanently lost).
+var body_condition := 1.0
+var paint := Color(0.86, 0.85, 0.8)
+var mileage_km := 0.0
 
 
 static func create_stock(id: String) -> VehicleBuild:
 	var b := VehicleBuild.new()
 	b.vehicle_id = id
 	b.def = PartsDatabase.get_vehicle(id)
+	var bc: Array = b.def.get("body_color", [0.86, 0.85, 0.8])
+	b.paint = Color(float(bc[0]), float(bc[1]), float(bc[2]))
 	var start: Dictionary = b.def.get("starting_parts", {})
 	for slot: String in start.keys():
 		var e: Dictionary = start[slot]
@@ -41,11 +47,21 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 	var t: Variant = d.get("tune", {})
 	if t is Dictionary:
 		b.tune = t
+	b.body_condition = clampf(float(d.get("body", 1.0)), 0.0, 1.0)
+	b.mileage_km = float(d.get("mileage_km", 0.0))
+	var pc: Variant = d.get("paint", [])
+	if pc is Array and (pc as Array).size() >= 3:
+		b.paint = Color(float(pc[0]), float(pc[1]), float(pc[2]))
 	return b
 
 
 func to_dict() -> Dictionary:
-	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true), "tune": tune.duplicate(true)}
+	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true), "tune": tune.duplicate(true),
+		"body": body_condition, "mileage_km": mileage_km, "paint": [paint.r, paint.g, paint.b]}
+
+
+func display_name() -> String:
+	return "%s (%d)" % [String(def.get("name", vehicle_id)), int(def.get("year", 0))]
 
 
 func tune_value(key: String, default_value: float) -> float:
