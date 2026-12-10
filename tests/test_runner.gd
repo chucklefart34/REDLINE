@@ -225,13 +225,14 @@ func _test_economy() -> void:
 	check(GameState.buy_car(offer), "can buy a used car")
 	check(GameState.money == money0 - int(offer["price"]), "car price deducted")
 	var m1 := GameState.money
+	var old_exhaust := GameState.build.part_id("exhaust")
 	check(GameState.buy_and_install("exhaust", "takuma_catback_225"), "buy & fit a part")
 	check(GameState.money == m1 - 560, "part price deducted")
-	check(GameState.inventory.size() == 1 and String(GameState.inventory[0]["id"]) == "kestrel_exhaust_oem", "old part goes to storage")
+	check(GameState.inventory.size() == 1 and String(GameState.inventory[0]["id"]) == old_exhaust, "old part goes to storage (%s)" % old_exhaust)
 	var sold := GameState.sell_inventory(0)
 	check(sold > 0 and GameState.inventory.is_empty(), "sell used part for %s" % UITheme.money(sold))
 	GameState.build.installed["clutch"]["condition"] = 0.4
-	var cost := Economy.repair_cost("kestrel_clutch_oem", 0.4)
+	var cost := Economy.repair_cost(GameState.build.part_id("clutch"), 0.4)
 	var m2 := GameState.money
 	check(GameState.repair_part("clutch") and GameState.money == m2 - cost and GameState.build.condition("clutch") == 1.0, "repair restores condition for %s" % UITheme.money(cost))
 	GameState.build.installed["pistons"]["condition"] = 0.0
