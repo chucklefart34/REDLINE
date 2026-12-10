@@ -15,6 +15,7 @@ var _specs: RichTextLabel
 var _parts_list: VBoxContainer
 var _content: Container
 var _title: Label
+var _tune_box: VBoxContainer
 
 
 func _ready() -> void:
@@ -108,6 +109,9 @@ func _rebuild_layout() -> void:
 		_content.add_child(right)
 	outer.add_child(_content)
 	_fill_parts()
+	_tune_box = VBoxContainer.new()
+	_parts_list.add_child(_tune_box)
+	_fill_tune()
 	_refresh(false)
 
 
@@ -136,7 +140,7 @@ func _fill_parts() -> void:
 			if pid == current:
 				opt.select(idx)
 			idx += 1
-		opt.add_item("— removed —")
+		opt.add_item("— none —" if build.is_optional_slot(slot) else "— removed —")
 		opt.set_item_metadata(idx, "")
 		if current == "":
 			opt.select(idx)
@@ -162,6 +166,7 @@ func _on_part_selected(index: int, slot: String, opt: OptionButton) -> void:
 		build.install(slot, pid, 1.0)
 	spec = VehicleSpec.from_build(build)
 	_refresh(true)
+	_fill_tune()
 	# Refresh condition labels without rebuilding the whole list (keeps scroll position).
 	var row := opt.get_parent()
 	var cond := row.get_child(2) as Label
@@ -176,6 +181,7 @@ func _on_part_selected(index: int, slot: String, opt: OptionButton) -> void:
 func _on_reset_stock() -> void:
 	var stock := VehicleBuild.create_stock(build.vehicle_id)
 	build.installed = stock.installed
+	build.tune = {}
 	spec = VehicleSpec.from_build(build)
 	build_changed.emit()
 	_rebuild_layout()
@@ -206,3 +212,94 @@ func _refresh(keep_ghost: bool) -> void:
 		var tag := "CRITICAL" if sev == 2 else ("WARNING" if sev == 1 else "NOTE")
 		t += "[color=%s]● %s[/color] %s\n" % [col, tag, String(n["text"])]
 	_specs.text = t
+
+
+## Tuning controls. Each one only appears when the installed parts make it possible —
+## e.g. boost needs a turbo/supercharger AND a tunable ECU.
+func _fill_tune() -> void:
+	for c in _tune_box.get_children():
+		c.queue_free()
+	var hdr := Label.new()
+	hdr.text = "TUNE"
+	hdr.add_theme_font_size_override("font_size", 22)
+	hdr.add_theme_color_override("font_color", Color(1, 0.7, 0.3))
+	_tune_box.add_child(hdr)
+	var e := spec.engine
+	var dt := spec.drivetrain
+	var any := false
+	if e.complete and e.ecu_tunable:
+		any = true
+		var ecu_max := build.stat("ecu", "rev_limit", 8000.0)
+		_slider("Rev limit (rpm)", 5000.0, ecu_max, 100.0, e.rev_limit if e.rev_limit_source == "ecu" else ecu_max, "%d", func(v: float) -> void: build.set_tune("rev_limit", v),
+			"The ECU limit can't exceed the weakest mechanical part (%d rpm)." % int(e.mech_rev_limit))
+		if e.induction != EngineModel.Induction.NA:
+			_slider("Boost (bar)", 0.2, e.boost_max, 0.05, e.boost_target / (0.75 + 0.25 * build.condition("forced_induction")), "%.2f", func(v: float) -> void: build.set_tune("boost_bar", v),
+				"More boost = more air = more power, more heat, more knock and more stress on the internals.")
+	if dt.complete and dt.fd_adjustable:
+		any = true
+		_slider("Final drive", DrivetrainModel.FD_MIN, DrivetrainModel.FD_MAX, 0.05, dt.final_drive, "%.2f", func(v: float) -> void: build.set_tune("final_drive", v),
+			"Higher number = shorter gearing: faster acceleration, lower top speed in every gear.")
+	if dt.complete and dt.ratios_adjustable:
+		any = true
+		var base := build.stat_array("transmission", "ratios")
+		for i in dt.ratios.size():
+			var hint := "" if i > 0 else "Shorter (higher) ratios accelerate harder; close gaps keep the engine in its powerband."
+			_slider("Gear %d" % (i + 1), float(base[i]) * 0.8, float(base[i]) * 1.2, 0.01, dt.ratios[i], "%.2f", _set_gear_ratio.bind(i), hint)
+	if not any:
+		var l := Label.new()
+		l.text = "Nothing to tune yet. A tunable ECU unlocks rev limit (and boost), an adjustable diff unlocks final drive, and a close-ratio gearbox unlocks gear ratios."
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+		_tune_box.add_child(l)
+
+
+func _slider(label: String, lo: float, hi: float, step: float, value: float, fmt: String, apply: Callable, hint: String) -> void:
+	var row := HBoxContainer.new()
+	var name_lbl := Label.new()
+	name_lbl.text = label
+	name_lbl.custom_minimum_size = Vector2(170, 0)
+	row.add_child(name_lbl)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = step
+	sl.value = clampf(value, lo, hi)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.custom_minimum_size = Vector2(0, 44)
+	row.add_child(sl)
+	var val := Label.new()
+	val.custom_minimum_size = Vector2(70, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.text = fmt % sl.value
+	row.add_child(val)
+	sl.value_changed.connect(func(v: float) -> void: val.text = fmt % v)
+	sl.drag_ended.connect(_on_slider_released.bind(sl, apply))
+	_tune_box.add_child(row)
+	if hint != "":
+		var h := Label.new()
+		h.text = hint
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_theme_font_size_override("font_size", 15)
+		h.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
+		_tune_box.add_child(h)
+
+
+func _on_slider_released(changed: bool, sl: HSlider, apply: Callable) -> void:
+	if changed:
+		_apply_tune(apply, sl.value)
+
+
+## Note: bound args come after the call args, so this receives (value, gear_index).
+func _set_gear_ratio(v: float, gear_index: int) -> void:
+	var r: Array = []
+	for k in spec.drivetrain.ratios.size():
+		r.append(spec.drivetrain.ratios[k])
+	r[gear_index] = v
+	build.set_tune("ratios", r)
+
+
+func _apply_tune(apply: Callable, v: float) -> void:
+	apply.call(v)
+	spec = VehicleSpec.from_build(build)
+	_refresh(true)
+	build_changed.emit()

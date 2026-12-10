@@ -1,219 +1,1173 @@
 {
-  "brands": {
-    "hoshino": {"name": "Hoshino", "kind": "OEM"},
-    "takuma": {"name": "Takuma Works", "kind": "Drivetrain"},
-    "kinetic": {"name": "Kinetic Forge", "kind": "Forged internals & wheels"},
-    "orochi": {"name": "Orochi Tuning", "kind": "Camshafts & valvetrain"},
-    "sakai": {"name": "Sakai Flow", "kind": "Intake & exhaust"},
-    "vexel": {"name": "Vexel Fuel Systems", "kind": "Fuel"},
-    "redwire": {"name": "Redwire Electronics", "kind": "Engine management"},
-    "polar": {"name": "Polar Cool", "kind": "Cooling"},
-    "ironbridge": {"name": "Ironbridge", "kind": "Brakes"},
-    "gripline": {"name": "Gripline Tyres", "kind": "Tyres"},
-    "stancelab": {"name": "Stance Lab", "kind": "Wheels & suspension"}
+ "brands": {
+  "hoshino": {
+   "name": "Hoshino",
+   "kind": "OEM"
   },
-  "parts": [
-    {"id": "hk16_block_oem", "slot": "block", "name": "HK16 1.6L iron block", "brand": "hoshino", "price": 900, "weight": 98, "quality": 2, "fits": ["hk16"],
-     "stats": {"displacement_l": 1.587, "cylinders": 4, "strength_nm": 230},
-     "info": "The foundation of the engine. Its bore and stroke set displacement, and its strength sets how much torque the bottom end can survive."},
-
-    {"id": "hk16_crank_oem", "slot": "crankshaft", "name": "HK16 cast crankshaft", "brand": "hoshino", "price": 380, "weight": 14, "quality": 2, "fits": ["hk16"],
-     "stats": {"rpm_limit": 8200, "strength_nm": 260, "inertia": 0.04},
-     "info": "Turns the pistons' up-and-down motion into rotation. Cast cranks flex at high rpm."},
-    {"id": "kinetic_crank_forged", "slot": "crankshaft", "name": "Forged 4340 crankshaft", "brand": "kinetic", "price": 1650, "weight": 12.5, "quality": 4, "fits": ["hk16"],
-     "stats": {"rpm_limit": 9500, "strength_nm": 420, "inertia": 0.035},
-     "info": "Forged steel grain flow resists fatigue, allowing higher rpm and torque."},
-
-    {"id": "hk16_rods_oem", "slot": "rods", "name": "HK16 connecting rods", "brand": "hoshino", "price": 260, "weight": 2.6, "quality": 2, "fits": ["hk16"],
-     "stats": {"rpm_limit": 7800, "strength_nm": 210},
-     "info": "Link pistons to the crank. Rods see huge tension at high rpm — the classic failure point when over-revving."},
-    {"id": "kinetic_rods_hbeam", "slot": "rods", "name": "Forged H-beam rods", "brand": "kinetic", "price": 820, "weight": 2.2, "quality": 4, "fits": ["hk16"],
-     "stats": {"rpm_limit": 9200, "strength_nm": 380},
-     "info": "Stronger and lighter: raises both the safe rpm and torque ceiling."},
-
-    {"id": "hk16_pistons_oem", "slot": "pistons", "name": "HK16 cast pistons 9.4:1", "brand": "hoshino", "price": 240, "weight": 2.0, "quality": 2, "fits": ["hk16"],
-     "stats": {"compression": 9.4, "strength_nm": 200, "rpm_limit": 8000},
-     "info": "Piston crown shape sets compression ratio. Higher compression extracts more energy from each combustion event."},
-    {"id": "kinetic_pistons_105", "slot": "pistons", "name": "Forged pistons 10.5:1", "brand": "kinetic", "price": 760, "weight": 1.8, "quality": 4, "fits": ["hk16"],
-     "stats": {"compression": 10.5, "strength_nm": 330, "rpm_limit": 9500},
-     "info": "More compression = more torque everywhere, but less margin against knock if fuelling or heat get out of hand."},
-
-    {"id": "hk16_head_oem", "slot": "head", "name": "HK16 16v cylinder head", "brand": "hoshino", "price": 700, "weight": 18, "quality": 2, "fits": ["hk16"],
-     "stats": {"airflow_hp": 130},
-     "info": "The ports and valves decide how much air the engine can breathe — airflow is power."},
-    {"id": "sakai_head_ported", "slot": "head", "name": "Ported & polished head", "brand": "sakai", "price": 1400, "weight": 18, "quality": 4, "fits": ["hk16"],
-     "stats": {"airflow_hp": 180},
-     "info": "Reshaped ports flow more air. Only pays off when the rest of the engine can use it."},
-
-    {"id": "hk16_cam_oem", "slot": "camshaft", "name": "HK16 stock cams 232°", "brand": "hoshino", "price": 300, "weight": 3.2, "quality": 2, "fits": ["hk16"],
-     "stats": {"profile": 0.45, "rpm_limit": 8200},
-     "info": "Cam timing and duration decide WHEN the engine breathes best. Mild cams favour low-rpm torque."},
-    {"id": "orochi_cam_264", "slot": "camshaft", "name": "Orochi 264° street cams", "brand": "orochi", "price": 650, "weight": 3.2, "quality": 3, "fits": ["hk16"],
-     "stats": {"profile": 0.62, "rpm_limit": 8500},
-     "info": "Longer duration moves the torque peak up the rev range. Slightly softer low end."},
-    {"id": "orochi_cam_280", "slot": "camshaft", "name": "Orochi 280° race cams", "brand": "orochi", "price": 980, "weight": 3.2, "quality": 4, "fits": ["hk16"],
-     "stats": {"profile": 0.8, "rpm_limit": 9000},
-     "info": "Big top-end power, lumpy idle and weak low end. Needs strong valve springs to rev."},
-
-    {"id": "hk16_springs_oem", "slot": "valve_springs", "name": "Stock valve springs", "brand": "hoshino", "price": 90, "weight": 0.8, "quality": 2, "fits": ["hk16"],
-     "stats": {"rpm_limit": 7600},
-     "info": "Close the valves. Too weak and the valves 'float' at high rpm, losing power and risking piston contact."},
-    {"id": "orochi_springs_uprated", "slot": "valve_springs", "name": "Uprated valve springs", "brand": "orochi", "price": 260, "weight": 0.9, "quality": 4, "fits": ["hk16"],
-     "stats": {"rpm_limit": 8800},
-     "info": "Stiffer springs keep valves under control at high rpm."},
-
-    {"id": "hk16_timing_oem", "slot": "timing", "name": "Timing belt kit", "brand": "hoshino", "price": 120, "weight": 1.0, "quality": 2, "fits": ["hk16"],
-     "stats": {"rpm_limit": 8600},
-     "info": "Keeps the cams in sync with the crank. The HK16 is an interference engine: if the belt snaps, valves hit pistons."},
-
-    {"id": "hk16_intake_oem", "slot": "intake_manifold", "name": "Stock intake manifold", "brand": "hoshino", "price": 220, "weight": 5, "quality": 2, "fits": ["hk16"],
-     "stats": {"airflow_hp": 135, "profile_shift": 0.0},
-     "info": "Long runners boost mid-range torque by resonance tuning."},
-    {"id": "sakai_intake_short", "slot": "intake_manifold", "name": "Short-runner intake", "brand": "sakai", "price": 540, "weight": 4, "quality": 3, "fits": ["hk16"],
-     "stats": {"airflow_hp": 175, "profile_shift": 0.05},
-     "info": "Shorter runners tune for higher rpm: more top end, a little less mid-range."},
-
-    {"id": "hk16_tb_oem", "slot": "throttle_body", "name": "Stock 45 mm throttle body", "brand": "hoshino", "price": 110, "weight": 1.1, "quality": 2, "fits": ["hk16"],
-     "stats": {"airflow_hp": 140},
-     "info": "The valve your accelerator opens. Rarely the restriction on a stock engine."},
-    {"id": "sakai_tb_52", "slot": "throttle_body", "name": "52 mm throttle body", "brand": "sakai", "price": 290, "weight": 1.2, "quality": 3, "fits": ["hk16"],
-     "stats": {"airflow_hp": 190},
-     "info": "Bigger bore, less restriction — useful once the head and cams flow more."},
-
-    {"id": "hk16_inj_oem", "slot": "injectors", "name": "Stock injectors 220 cc", "brand": "hoshino", "price": 160, "weight": 0.4, "quality": 2, "fits": ["hk16"],
-     "stats": {"cc_min": 220},
-     "info": "Spray fuel into the ports. Size must match what the ECU is calibrated for."},
-    {"id": "vexel_inj_330", "slot": "injectors", "name": "Vexel 330 cc injectors", "brand": "vexel", "price": 340, "weight": 0.4, "quality": 3, "fits": ["hk16"],
-     "stats": {"cc_min": 330},
-     "info": "50% more fuel flow. On a stock ECU that still thinks it has 220 cc injectors, the engine runs very rich."},
-
-    {"id": "hk16_fuelpump_oem", "slot": "fuel_pump", "name": "Stock fuel pump 90 L/h", "brand": "hoshino", "price": 120, "weight": 1.0, "quality": 2, "fits": [],
-     "stats": {"lph": 90},
-     "info": "Supplies fuel at pressure. If it can't keep up, the engine runs lean at high load."},
-    {"id": "vexel_fuelpump_190", "slot": "fuel_pump", "name": "Vexel 190 L/h pump", "brand": "vexel", "price": 260, "weight": 1.1, "quality": 3, "fits": [],
-     "stats": {"lph": 190},
-     "info": "Plenty of headroom for high-output builds."},
-
-    {"id": "hk16_exhmani_oem", "slot": "exhaust_manifold", "name": "Cast exhaust manifold", "brand": "hoshino", "price": 200, "weight": 7, "quality": 2, "fits": ["hk16"],
-     "stats": {"airflow_hp": 128},
-     "info": "Collects exhaust from each cylinder. Cast manifolds are compact but restrictive."},
-    {"id": "sakai_header_421", "slot": "exhaust_manifold", "name": "4-2-1 tubular header", "brand": "sakai", "price": 620, "weight": 4.5, "quality": 3, "fits": ["hk16"],
-     "stats": {"airflow_hp": 175},
-     "info": "Equal-length tubes help scavenge each cylinder. Lighter and freer-flowing."},
-
-    {"id": "kestrel_exhaust_oem", "slot": "exhaust", "name": "Stock exhaust & muffler", "brand": "hoshino", "price": 240, "weight": 16, "quality": 2, "fits": ["kestrel"],
-     "stats": {"airflow_hp": 122},
-     "info": "Quiet and restrictive. On a stock engine it's one of the main bottlenecks."},
-    {"id": "takuma_catback_225", "slot": "exhaust", "name": "2.25\" stainless cat-back", "brand": "takuma", "price": 560, "weight": 10, "quality": 3, "fits": ["kestrel"],
-     "stats": {"airflow_hp": 170},
-     "info": "Freer flowing and lighter. Gains are modest until the rest of the engine breathes better too."},
-
-    {"id": "hk16_ecu_oem", "slot": "ecu", "name": "Stock ECU", "brand": "hoshino", "price": 300, "weight": 1.5, "quality": 2, "fits": ["hk16"],
-     "stats": {"rev_limit": 7600, "calibrated_cc": 220, "tunable": 0},
-     "info": "Fixed fuel and ignition maps, calibrated for stock injectors and a 7600 rpm limit."},
-    {"id": "redwire_ecu_standalone", "slot": "ecu", "name": "Redwire RX standalone ECU", "brand": "redwire", "price": 1450, "weight": 1.2, "quality": 4, "fits": [],
-     "stats": {"rev_limit": 8800, "calibrated_cc": 220, "tunable": 1},
-     "info": "Fully programmable. Calibrates fuel for any injector and lets you set the rev limit (within mechanical limits!)."},
-
-    {"id": "kestrel_radiator_oem", "slot": "radiator", "name": "Stock brass radiator", "brand": "hoshino", "price": 180, "weight": 7, "quality": 2, "fits": ["kestrel"],
-     "stats": {"cooling_kw": 75},
-     "info": "Rejects engine heat. More power means more heat to get rid of."},
-    {"id": "polar_radiator_2row", "slot": "radiator", "name": "Polar Cool 2-row alloy", "brand": "polar", "price": 420, "weight": 5, "quality": 4, "fits": ["kestrel"],
-     "stats": {"cooling_kw": 115},
-     "info": "Larger core, better heat transfer, lighter."},
-
-    {"id": "hk16_waterpump_oem", "slot": "water_pump", "name": "Stock water pump", "brand": "hoshino", "price": 90, "weight": 2, "quality": 2, "fits": ["hk16"],
-     "stats": {"flow": 1.0},
-     "info": "Circulates coolant. A worn pump can't move heat to the radiator."},
-
-    {"id": "hk16_oilpump_oem", "slot": "oil_pump", "name": "Stock oil pump", "brand": "hoshino", "price": 110, "weight": 2, "quality": 2, "fits": ["hk16"],
-     "stats": {"rpm_limit": 8500},
-     "info": "Feeds oil to bearings. At sustained high rpm a stock pump can cavitate and starve the bearings."},
-
-    {"id": "kestrel_mounts_oem", "slot": "engine_mounts", "name": "Rubber engine mounts", "brand": "hoshino", "price": 80, "weight": 3, "quality": 2, "fits": ["kestrel"],
-     "stats": {"stiffness": 0.4},
-     "info": "Isolate vibration. Soft mounts let the engine rock under load."},
-
-    {"id": "kestrel_t50_oem", "slot": "transmission", "name": "T50 5-speed manual", "brand": "hoshino", "price": 650, "weight": 30, "quality": 2, "fits": ["kestrel"],
-     "stats": {"type": 0, "ratios": [3.587, 2.022, 1.384, 1.0, 0.861], "reverse": 3.484, "torque_limit": 220, "shift_time": 0.3},
-     "info": "Wide ratios: relaxed cruising, but big rpm drops between gears."},
-    {"id": "takuma_t50_closeratio", "slot": "transmission", "name": "Close-ratio 5-speed", "brand": "takuma", "price": 1800, "weight": 29, "quality": 4, "fits": ["kestrel"],
-     "stats": {"type": 0, "ratios": [3.166, 2.05, 1.481, 1.166, 0.916], "reverse": 3.25, "torque_limit": 300, "shift_time": 0.24},
-     "info": "Gears closer together keep a peaky engine in its powerband — at the cost of top speed per gear."},
-
-    {"id": "kestrel_clutch_oem", "slot": "clutch", "name": "Organic clutch", "brand": "hoshino", "price": 180, "weight": 6, "quality": 2, "fits": ["kestrel"],
-     "stats": {"capacity_nm": 180},
-     "info": "Smooth engagement, limited clamp force. Exceed its capacity and it slips."},
-    {"id": "takuma_clutch_stage2", "slot": "clutch", "name": "Stage 2 clutch", "brand": "takuma", "price": 420, "weight": 6.2, "quality": 3, "fits": ["kestrel"],
-     "stats": {"capacity_nm": 290},
-     "info": "Higher clamp load holds more torque; heavier pedal and sharper engagement."},
-
-    {"id": "kestrel_flywheel_oem", "slot": "flywheel", "name": "Stock flywheel 7.4 kg", "brand": "hoshino", "price": 150, "weight": 7.4, "quality": 2, "fits": ["hk16"],
-     "stats": {"inertia": 0.12},
-     "info": "Stores rotational energy for smooth idle and easy launches."},
-    {"id": "kinetic_flywheel_light", "slot": "flywheel", "name": "Chromoly flywheel 4.1 kg", "brand": "kinetic", "price": 390, "weight": 4.1, "quality": 4, "fits": ["hk16"],
-     "stats": {"inertia": 0.065},
-     "info": "Engine revs up and down faster. Launches are trickier."},
-
-    {"id": "kestrel_diff_open", "slot": "differential", "name": "Open differential 4.30", "brand": "hoshino", "price": 350, "weight": 25, "quality": 2, "fits": ["kestrel"],
-     "stats": {"final_drive": 4.3, "lsd_lock": 0.0},
-     "info": "Lets wheels turn at different speeds in corners — but sends power to the wheel with least grip."},
-    {"id": "takuma_lsd_430", "slot": "differential", "name": "1.5-way LSD 4.30", "brand": "takuma", "price": 1100, "weight": 26, "quality": 4, "fits": ["kestrel"],
-     "stats": {"final_drive": 4.3, "lsd_lock": 0.5},
-     "info": "Limits the speed difference between rear wheels so both put power down."},
-    {"id": "takuma_lsd_478", "slot": "differential", "name": "1.5-way LSD 4.78", "brand": "takuma", "price": 1200, "weight": 26, "quality": 4, "fits": ["kestrel"],
-     "stats": {"final_drive": 4.778, "lsd_lock": 0.5},
-     "info": "Shorter final drive: harder acceleration in every gear, lower top speed."},
-
-    {"id": "hoshino_tyre_185_60_14", "slot": "tires", "name": "185/60 R14 touring", "brand": "hoshino", "price": 280, "weight": 32, "quality": 2, "fits": [],
-     "stats": {"width_mm": 185, "aspect": 60, "rim_in": 14, "grip": 0.92},
-     "info": "Hard compound for long life. Modest grip."},
-    {"id": "gripline_sport_195_55_15", "slot": "tires", "name": "Gripline Sport 195/55 R15", "brand": "gripline", "price": 460, "weight": 33, "quality": 3, "fits": [],
-     "stats": {"width_mm": 195, "aspect": 55, "rim_in": 15, "grip": 1.02},
-     "info": "Softer compound and stiffer sidewall. Needs 15\" wheels."},
-    {"id": "gripline_rcomp_205_50_15", "slot": "tires", "name": "Gripline R-Comp 205/50 R15", "brand": "gripline", "price": 720, "weight": 34, "quality": 4, "fits": [],
-     "stats": {"width_mm": 205, "aspect": 50, "rim_in": 15, "grip": 1.18},
-     "info": "Semi-slick: huge grip when warm, wears fast."},
-
-    {"id": "kestrel_wheel_steel14", "slot": "wheels", "name": "Steel 14x5.5 ET35", "brand": "hoshino", "price": 120, "weight": 34, "quality": 1, "fits": [],
-     "stats": {"diameter_in": 14, "width_in": 5.5, "offset_mm": 35},
-     "info": "Heavy but tough."},
-    {"id": "stancelab_mesh_15x7", "slot": "wheels", "name": "Stance Lab Mesh 15x7 ET25", "brand": "stancelab", "price": 640, "weight": 27, "quality": 3, "fits": [],
-     "stats": {"diameter_in": 15, "width_in": 7.0, "offset_mm": 25},
-     "info": "Cast mesh design. Lower offset pushes the wheel outward — wider track, more poke."},
-    {"id": "kinetic_forged_15x8", "slot": "wheels", "name": "Kinetic Forged 15x8 ET10", "brand": "kinetic", "price": 1500, "weight": 22, "quality": 5, "fits": [],
-     "stats": {"diameter_in": 15, "width_in": 8.0, "offset_mm": 10},
-     "info": "Deep-dish forged wheel. Very light — less unsprung mass, sharper response. Aggressive fitment."},
-
-    {"id": "kestrel_springs_oem", "slot": "springs", "name": "Stock springs", "brand": "hoshino", "price": 120, "weight": 10, "quality": 2, "fits": ["kestrel"],
-     "stats": {"rate_front": 24, "rate_rear": 20, "drop_mm": 0, "travel_mm": 130},
-     "info": "Soft and comfortable. Body rolls a lot in corners."},
-    {"id": "stancelab_lowering_springs", "slot": "springs", "name": "Lowering springs -35 mm", "brand": "stancelab", "price": 260, "weight": 9, "quality": 3, "fits": ["kestrel"],
-     "stats": {"rate_front": 34, "rate_rear": 28, "drop_mm": 35, "travel_mm": 130},
-     "info": "Lower centre of gravity, less roll — but less suspension travel left."},
-    {"id": "stancelab_coilover_springs", "slot": "springs", "name": "Coilover springs 6k/5k (-60 mm)", "brand": "stancelab", "price": 520, "weight": 8, "quality": 4, "fits": ["kestrel"],
-     "stats": {"rate_front": 59, "rate_rear": 49, "drop_mm": 60, "travel_mm": 130},
-     "info": "Very stiff, very low. Sharp on smooth tarmac, skittish over bumps, may rub."},
-
-    {"id": "kestrel_dampers_oem", "slot": "dampers", "name": "Stock dampers", "brand": "hoshino", "price": 160, "weight": 12, "quality": 2, "fits": ["kestrel"],
-     "stats": {"zeta_bump": 0.22, "zeta_rebound": 0.35},
-     "info": "Control how fast the springs move. Worn dampers make the car float and bounce."},
-    {"id": "stancelab_dampers_sport", "slot": "dampers", "name": "Sport dampers", "brand": "stancelab", "price": 480, "weight": 11, "quality": 4, "fits": ["kestrel"],
-     "stats": {"zeta_bump": 0.32, "zeta_rebound": 0.55},
-     "info": "Firmer damping keeps the body flat and tyres planted — match them to stiffer springs."},
-
-    {"id": "kestrel_pads_oem", "slot": "brake_pads", "name": "Organic brake pads", "brand": "hoshino", "price": 60, "weight": 2, "quality": 2, "fits": ["kestrel"],
-     "stats": {"mu": 0.36},
-     "info": "Quiet, low dust, fade when hot."},
-    {"id": "ironbridge_pads_sport", "slot": "brake_pads", "name": "Ironbridge sport pads", "brand": "ironbridge", "price": 180, "weight": 2, "quality": 4, "fits": ["kestrel"],
-     "stats": {"mu": 0.46},
-     "info": "Higher friction and temperature resistance."},
-
-    {"id": "kestrel_rotors_oem", "slot": "rotors", "name": "Stock 242 mm rotors", "brand": "hoshino", "price": 140, "weight": 24, "quality": 2, "fits": ["kestrel"],
-     "stats": {"diameter_mm": 242, "min_wheel_in": 13},
-     "info": "Brake torque = clamping force × friction × rotor radius."},
-    {"id": "ironbridge_rotors_276", "slot": "rotors", "name": "Ironbridge 276 mm big brake kit", "brand": "ironbridge", "price": 950, "weight": 26, "quality": 4, "fits": ["kestrel"],
-     "stats": {"diameter_mm": 276, "min_wheel_in": 15},
-     "info": "Bigger rotors = more leverage and heat capacity. Needs at least 15\" wheels to clear the calipers."}
-  ]
+  "takuma": {
+   "name": "Takuma Works",
+   "kind": "Drivetrain"
+  },
+  "kinetic": {
+   "name": "Kinetic Forge",
+   "kind": "Forged internals & wheels"
+  },
+  "orochi": {
+   "name": "Orochi Tuning",
+   "kind": "Camshafts & valvetrain"
+  },
+  "sakai": {
+   "name": "Sakai Flow",
+   "kind": "Intake & exhaust"
+  },
+  "vexel": {
+   "name": "Vexel Fuel Systems",
+   "kind": "Fuel"
+  },
+  "redwire": {
+   "name": "Redwire Electronics",
+   "kind": "Engine management"
+  },
+  "polar": {
+   "name": "Polar Cool",
+   "kind": "Cooling"
+  },
+  "ironbridge": {
+   "name": "Ironbridge",
+   "kind": "Brakes"
+  },
+  "gripline": {
+   "name": "Gripline Tyres",
+   "kind": "Tyres"
+  },
+  "stancelab": {
+   "name": "Stance Lab",
+   "kind": "Wheels & suspension"
+  }
+ },
+ "parts": [
+  {
+   "id": "hk16_block_oem",
+   "slot": "block",
+   "name": "HK16 1.6L iron block",
+   "brand": "hoshino",
+   "price": 900,
+   "weight": 98,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "displacement_l": 1.587,
+    "cylinders": 4,
+    "strength_nm": 230
+   },
+   "info": "The foundation of the engine. Its bore and stroke set displacement, and its strength sets how much torque the bottom end can survive."
+  },
+  {
+   "id": "hk16_crank_oem",
+   "slot": "crankshaft",
+   "name": "HK16 cast crankshaft",
+   "brand": "hoshino",
+   "price": 380,
+   "weight": 14,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 8200,
+    "strength_nm": 260,
+    "inertia": 0.04
+   },
+   "info": "Turns the pistons' up-and-down motion into rotation. Cast cranks flex at high rpm."
+  },
+  {
+   "id": "kinetic_crank_forged",
+   "slot": "crankshaft",
+   "name": "Forged 4340 crankshaft",
+   "brand": "kinetic",
+   "price": 1650,
+   "weight": 12.5,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 9500,
+    "strength_nm": 420,
+    "inertia": 0.035
+   },
+   "info": "Forged steel grain flow resists fatigue, allowing higher rpm and torque."
+  },
+  {
+   "id": "hk16_rods_oem",
+   "slot": "rods",
+   "name": "HK16 connecting rods",
+   "brand": "hoshino",
+   "price": 260,
+   "weight": 2.6,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 7800,
+    "strength_nm": 210
+   },
+   "info": "Link pistons to the crank. Rods see huge tension at high rpm \u2014 the classic failure point when over-revving."
+  },
+  {
+   "id": "kinetic_rods_hbeam",
+   "slot": "rods",
+   "name": "Forged H-beam rods",
+   "brand": "kinetic",
+   "price": 820,
+   "weight": 2.2,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 9200,
+    "strength_nm": 380
+   },
+   "info": "Stronger and lighter: raises both the safe rpm and torque ceiling."
+  },
+  {
+   "id": "hk16_pistons_oem",
+   "slot": "pistons",
+   "name": "HK16 cast pistons 9.4:1",
+   "brand": "hoshino",
+   "price": 240,
+   "weight": 2.0,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "compression": 9.4,
+    "strength_nm": 200,
+    "rpm_limit": 8000
+   },
+   "info": "Piston crown shape sets compression ratio. Higher compression extracts more energy from each combustion event."
+  },
+  {
+   "id": "kinetic_pistons_105",
+   "slot": "pistons",
+   "name": "Forged pistons 10.5:1",
+   "brand": "kinetic",
+   "price": 760,
+   "weight": 1.8,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "compression": 10.5,
+    "strength_nm": 330,
+    "rpm_limit": 9500
+   },
+   "info": "More compression = more torque everywhere, but less margin against knock if fuelling or heat get out of hand."
+  },
+  {
+   "id": "hk16_head_oem",
+   "slot": "head",
+   "name": "HK16 16v cylinder head",
+   "brand": "hoshino",
+   "price": 700,
+   "weight": 18,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 130
+   },
+   "info": "The ports and valves decide how much air the engine can breathe \u2014 airflow is power."
+  },
+  {
+   "id": "sakai_head_ported",
+   "slot": "head",
+   "name": "Ported & polished head",
+   "brand": "sakai",
+   "price": 1400,
+   "weight": 18,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 180
+   },
+   "info": "Reshaped ports flow more air. Only pays off when the rest of the engine can use it."
+  },
+  {
+   "id": "hk16_cam_oem",
+   "slot": "camshaft",
+   "name": "HK16 stock cams 232\u00b0",
+   "brand": "hoshino",
+   "price": 300,
+   "weight": 3.2,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "profile": 0.45,
+    "rpm_limit": 8200
+   },
+   "info": "Cam timing and duration decide WHEN the engine breathes best. Mild cams favour low-rpm torque."
+  },
+  {
+   "id": "orochi_cam_264",
+   "slot": "camshaft",
+   "name": "Orochi 264\u00b0 street cams",
+   "brand": "orochi",
+   "price": 650,
+   "weight": 3.2,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "profile": 0.62,
+    "rpm_limit": 8500
+   },
+   "info": "Longer duration moves the torque peak up the rev range. Slightly softer low end."
+  },
+  {
+   "id": "orochi_cam_280",
+   "slot": "camshaft",
+   "name": "Orochi 280\u00b0 race cams",
+   "brand": "orochi",
+   "price": 980,
+   "weight": 3.2,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "profile": 0.8,
+    "rpm_limit": 9000
+   },
+   "info": "Big top-end power, lumpy idle and weak low end. Needs strong valve springs to rev."
+  },
+  {
+   "id": "hk16_springs_oem",
+   "slot": "valve_springs",
+   "name": "Stock valve springs",
+   "brand": "hoshino",
+   "price": 90,
+   "weight": 0.8,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 7600
+   },
+   "info": "Close the valves. Too weak and the valves 'float' at high rpm, losing power and risking piston contact."
+  },
+  {
+   "id": "orochi_springs_uprated",
+   "slot": "valve_springs",
+   "name": "Uprated valve springs",
+   "brand": "orochi",
+   "price": 260,
+   "weight": 0.9,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 8800
+   },
+   "info": "Stiffer springs keep valves under control at high rpm."
+  },
+  {
+   "id": "hk16_timing_oem",
+   "slot": "timing",
+   "name": "Timing belt kit",
+   "brand": "hoshino",
+   "price": 120,
+   "weight": 1.0,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 8600
+   },
+   "info": "Keeps the cams in sync with the crank. The HK16 is an interference engine: if the belt snaps, valves hit pistons."
+  },
+  {
+   "id": "hk16_intake_oem",
+   "slot": "intake_manifold",
+   "name": "Stock intake manifold",
+   "brand": "hoshino",
+   "price": 220,
+   "weight": 5,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 135,
+    "profile_shift": 0.0
+   },
+   "info": "Long runners boost mid-range torque by resonance tuning."
+  },
+  {
+   "id": "sakai_intake_short",
+   "slot": "intake_manifold",
+   "name": "Short-runner intake",
+   "brand": "sakai",
+   "price": 540,
+   "weight": 4,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 175,
+    "profile_shift": 0.05
+   },
+   "info": "Shorter runners tune for higher rpm: more top end, a little less mid-range."
+  },
+  {
+   "id": "hk16_tb_oem",
+   "slot": "throttle_body",
+   "name": "Stock 45 mm throttle body",
+   "brand": "hoshino",
+   "price": 110,
+   "weight": 1.1,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 140
+   },
+   "info": "The valve your accelerator opens. Rarely the restriction on a stock engine."
+  },
+  {
+   "id": "sakai_tb_52",
+   "slot": "throttle_body",
+   "name": "52 mm throttle body",
+   "brand": "sakai",
+   "price": 290,
+   "weight": 1.2,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 190
+   },
+   "info": "Bigger bore, less restriction \u2014 useful once the head and cams flow more."
+  },
+  {
+   "id": "hk16_inj_oem",
+   "slot": "injectors",
+   "name": "Stock injectors 220 cc",
+   "brand": "hoshino",
+   "price": 160,
+   "weight": 0.4,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "cc_min": 220
+   },
+   "info": "Spray fuel into the ports. Size must match what the ECU is calibrated for."
+  },
+  {
+   "id": "vexel_inj_330",
+   "slot": "injectors",
+   "name": "Vexel 330 cc injectors",
+   "brand": "vexel",
+   "price": 340,
+   "weight": 0.4,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "cc_min": 330
+   },
+   "info": "50% more fuel flow. On a stock ECU that still thinks it has 220 cc injectors, the engine runs very rich."
+  },
+  {
+   "id": "hk16_fuelpump_oem",
+   "slot": "fuel_pump",
+   "name": "Stock fuel pump 90 L/h",
+   "brand": "hoshino",
+   "price": 120,
+   "weight": 1.0,
+   "quality": 2,
+   "fits": [],
+   "stats": {
+    "lph": 90
+   },
+   "info": "Supplies fuel at pressure. If it can't keep up, the engine runs lean at high load."
+  },
+  {
+   "id": "vexel_fuelpump_190",
+   "slot": "fuel_pump",
+   "name": "Vexel 190 L/h pump",
+   "brand": "vexel",
+   "price": 260,
+   "weight": 1.1,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "lph": 190
+   },
+   "info": "Plenty of headroom for high-output builds."
+  },
+  {
+   "id": "hk16_exhmani_oem",
+   "slot": "exhaust_manifold",
+   "name": "Cast exhaust manifold",
+   "brand": "hoshino",
+   "price": 200,
+   "weight": 7,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 128
+   },
+   "info": "Collects exhaust from each cylinder. Cast manifolds are compact but restrictive."
+  },
+  {
+   "id": "sakai_header_421",
+   "slot": "exhaust_manifold",
+   "name": "4-2-1 tubular header",
+   "brand": "sakai",
+   "price": 620,
+   "weight": 4.5,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 175
+   },
+   "info": "Equal-length tubes help scavenge each cylinder. Lighter and freer-flowing."
+  },
+  {
+   "id": "kestrel_exhaust_oem",
+   "slot": "exhaust",
+   "name": "Stock exhaust & muffler",
+   "brand": "hoshino",
+   "price": 240,
+   "weight": 16,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "airflow_hp": 122
+   },
+   "info": "Quiet and restrictive. On a stock engine it's one of the main bottlenecks."
+  },
+  {
+   "id": "takuma_catback_225",
+   "slot": "exhaust",
+   "name": "2.25\" stainless cat-back",
+   "brand": "takuma",
+   "price": 560,
+   "weight": 10,
+   "quality": 3,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "airflow_hp": 170
+   },
+   "info": "Freer flowing and lighter. Gains are modest until the rest of the engine breathes better too."
+  },
+  {
+   "id": "hk16_ecu_oem",
+   "slot": "ecu",
+   "name": "Stock ECU",
+   "brand": "hoshino",
+   "price": 300,
+   "weight": 1.5,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rev_limit": 7600,
+    "calibrated_cc": 220,
+    "tunable": 0
+   },
+   "info": "Fixed fuel and ignition maps, calibrated for stock injectors and a 7600 rpm limit."
+  },
+  {
+   "id": "redwire_ecu_standalone",
+   "slot": "ecu",
+   "name": "Redwire RX standalone ECU",
+   "brand": "redwire",
+   "price": 1450,
+   "weight": 1.2,
+   "quality": 4,
+   "fits": [],
+   "stats": {
+    "rev_limit": 8800,
+    "calibrated_cc": 220,
+    "tunable": 1
+   },
+   "info": "Fully programmable. Calibrates fuel for any injector and lets you set the rev limit (within mechanical limits!)."
+  },
+  {
+   "id": "kestrel_radiator_oem",
+   "slot": "radiator",
+   "name": "Stock brass radiator",
+   "brand": "hoshino",
+   "price": 180,
+   "weight": 7,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "cooling_kw": 75
+   },
+   "info": "Rejects engine heat. More power means more heat to get rid of."
+  },
+  {
+   "id": "polar_radiator_2row",
+   "slot": "radiator",
+   "name": "Polar Cool 2-row alloy",
+   "brand": "polar",
+   "price": 420,
+   "weight": 5,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "cooling_kw": 115
+   },
+   "info": "Larger core, better heat transfer, lighter."
+  },
+  {
+   "id": "hk16_waterpump_oem",
+   "slot": "water_pump",
+   "name": "Stock water pump",
+   "brand": "hoshino",
+   "price": 90,
+   "weight": 2,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "flow": 1.0
+   },
+   "info": "Circulates coolant. A worn pump can't move heat to the radiator."
+  },
+  {
+   "id": "hk16_oilpump_oem",
+   "slot": "oil_pump",
+   "name": "Stock oil pump",
+   "brand": "hoshino",
+   "price": 110,
+   "weight": 2,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "rpm_limit": 8500
+   },
+   "info": "Feeds oil to bearings. At sustained high rpm a stock pump can cavitate and starve the bearings."
+  },
+  {
+   "id": "kestrel_mounts_oem",
+   "slot": "engine_mounts",
+   "name": "Rubber engine mounts",
+   "brand": "hoshino",
+   "price": 80,
+   "weight": 3,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "stiffness": 0.4
+   },
+   "info": "Isolate vibration. Soft mounts let the engine rock under load."
+  },
+  {
+   "id": "kestrel_t50_oem",
+   "slot": "transmission",
+   "name": "T50 5-speed manual",
+   "brand": "hoshino",
+   "price": 650,
+   "weight": 30,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "type": 0,
+    "ratios": [
+     3.587,
+     2.022,
+     1.384,
+     1.0,
+     0.861
+    ],
+    "reverse": 3.484,
+    "torque_limit": 220,
+    "shift_time": 0.3
+   },
+   "info": "Wide ratios: relaxed cruising, but big rpm drops between gears."
+  },
+  {
+   "id": "takuma_t50_closeratio",
+   "slot": "transmission",
+   "name": "Close-ratio 5-speed",
+   "brand": "takuma",
+   "price": 1800,
+   "weight": 29,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "type": 0,
+    "ratios": [
+     3.166,
+     2.05,
+     1.481,
+     1.166,
+     0.916
+    ],
+    "reverse": 3.25,
+    "torque_limit": 300,
+    "shift_time": 0.24,
+    "adjustable": 1
+   },
+   "info": "Gears closer together keep a peaky engine in its powerband \u2014 at the cost of top speed per gear. Individual gear ratios can be tuned on the bench."
+  },
+  {
+   "id": "kestrel_clutch_oem",
+   "slot": "clutch",
+   "name": "Organic clutch",
+   "brand": "hoshino",
+   "price": 180,
+   "weight": 6,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "capacity_nm": 180
+   },
+   "info": "Smooth engagement, limited clamp force. Exceed its capacity and it slips."
+  },
+  {
+   "id": "takuma_clutch_stage2",
+   "slot": "clutch",
+   "name": "Stage 2 clutch",
+   "brand": "takuma",
+   "price": 420,
+   "weight": 6.2,
+   "quality": 3,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "capacity_nm": 290
+   },
+   "info": "Higher clamp load holds more torque; heavier pedal and sharper engagement."
+  },
+  {
+   "id": "kestrel_flywheel_oem",
+   "slot": "flywheel",
+   "name": "Stock flywheel 7.4 kg",
+   "brand": "hoshino",
+   "price": 150,
+   "weight": 7.4,
+   "quality": 2,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "inertia": 0.12
+   },
+   "info": "Stores rotational energy for smooth idle and easy launches."
+  },
+  {
+   "id": "kinetic_flywheel_light",
+   "slot": "flywheel",
+   "name": "Chromoly flywheel 4.1 kg",
+   "brand": "kinetic",
+   "price": 390,
+   "weight": 4.1,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "inertia": 0.065
+   },
+   "info": "Engine revs up and down faster. Launches are trickier."
+  },
+  {
+   "id": "kestrel_diff_open",
+   "slot": "differential",
+   "name": "Open differential 4.30",
+   "brand": "hoshino",
+   "price": 350,
+   "weight": 25,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "final_drive": 4.3,
+    "lsd_lock": 0.0
+   },
+   "info": "Lets wheels turn at different speeds in corners \u2014 but sends power to the wheel with least grip."
+  },
+  {
+   "id": "takuma_lsd_430",
+   "slot": "differential",
+   "name": "1.5-way LSD 4.30",
+   "brand": "takuma",
+   "price": 1100,
+   "weight": 26,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "final_drive": 4.3,
+    "lsd_lock": 0.5,
+    "adjustable_fd": 1
+   },
+   "info": "Limits the speed difference between rear wheels so both put power down."
+  },
+  {
+   "id": "takuma_lsd_478",
+   "slot": "differential",
+   "name": "1.5-way LSD 4.78",
+   "brand": "takuma",
+   "price": 1200,
+   "weight": 26,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "final_drive": 4.778,
+    "lsd_lock": 0.5,
+    "adjustable_fd": 1
+   },
+   "info": "Shorter final drive: harder acceleration in every gear, lower top speed."
+  },
+  {
+   "id": "hoshino_tyre_185_60_14",
+   "slot": "tires",
+   "name": "185/60 R14 touring",
+   "brand": "hoshino",
+   "price": 280,
+   "weight": 32,
+   "quality": 2,
+   "fits": [],
+   "stats": {
+    "width_mm": 185,
+    "aspect": 60,
+    "rim_in": 14,
+    "grip": 0.92
+   },
+   "info": "Hard compound for long life. Modest grip."
+  },
+  {
+   "id": "gripline_sport_195_55_15",
+   "slot": "tires",
+   "name": "Gripline Sport 195/55 R15",
+   "brand": "gripline",
+   "price": 460,
+   "weight": 33,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "width_mm": 195,
+    "aspect": 55,
+    "rim_in": 15,
+    "grip": 1.02
+   },
+   "info": "Softer compound and stiffer sidewall. Needs 15\" wheels."
+  },
+  {
+   "id": "gripline_rcomp_205_50_15",
+   "slot": "tires",
+   "name": "Gripline R-Comp 205/50 R15",
+   "brand": "gripline",
+   "price": 720,
+   "weight": 34,
+   "quality": 4,
+   "fits": [],
+   "stats": {
+    "width_mm": 205,
+    "aspect": 50,
+    "rim_in": 15,
+    "grip": 1.18
+   },
+   "info": "Semi-slick: huge grip when warm, wears fast."
+  },
+  {
+   "id": "kestrel_wheel_steel14",
+   "slot": "wheels",
+   "name": "Steel 14x5.5 ET35",
+   "brand": "hoshino",
+   "price": 120,
+   "weight": 34,
+   "quality": 1,
+   "fits": [],
+   "stats": {
+    "diameter_in": 14,
+    "width_in": 5.5,
+    "offset_mm": 35
+   },
+   "info": "Heavy but tough."
+  },
+  {
+   "id": "stancelab_mesh_15x7",
+   "slot": "wheels",
+   "name": "Stance Lab Mesh 15x7 ET25",
+   "brand": "stancelab",
+   "price": 640,
+   "weight": 27,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "diameter_in": 15,
+    "width_in": 7.0,
+    "offset_mm": 25
+   },
+   "info": "Cast mesh design. Lower offset pushes the wheel outward \u2014 wider track, more poke."
+  },
+  {
+   "id": "kinetic_forged_15x8",
+   "slot": "wheels",
+   "name": "Kinetic Forged 15x8 ET10",
+   "brand": "kinetic",
+   "price": 1500,
+   "weight": 22,
+   "quality": 5,
+   "fits": [],
+   "stats": {
+    "diameter_in": 15,
+    "width_in": 8.0,
+    "offset_mm": 10
+   },
+   "info": "Deep-dish forged wheel. Very light \u2014 less unsprung mass, sharper response. Aggressive fitment."
+  },
+  {
+   "id": "kestrel_springs_oem",
+   "slot": "springs",
+   "name": "Stock springs",
+   "brand": "hoshino",
+   "price": 120,
+   "weight": 10,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "rate_front": 24,
+    "rate_rear": 20,
+    "drop_mm": 0,
+    "travel_mm": 130
+   },
+   "info": "Soft and comfortable. Body rolls a lot in corners."
+  },
+  {
+   "id": "stancelab_lowering_springs",
+   "slot": "springs",
+   "name": "Lowering springs -35 mm",
+   "brand": "stancelab",
+   "price": 260,
+   "weight": 9,
+   "quality": 3,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "rate_front": 34,
+    "rate_rear": 28,
+    "drop_mm": 35,
+    "travel_mm": 130
+   },
+   "info": "Lower centre of gravity, less roll \u2014 but less suspension travel left."
+  },
+  {
+   "id": "stancelab_coilover_springs",
+   "slot": "springs",
+   "name": "Coilover springs 6k/5k (-60 mm)",
+   "brand": "stancelab",
+   "price": 520,
+   "weight": 8,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "rate_front": 59,
+    "rate_rear": 49,
+    "drop_mm": 60,
+    "travel_mm": 130
+   },
+   "info": "Very stiff, very low. Sharp on smooth tarmac, skittish over bumps, may rub."
+  },
+  {
+   "id": "kestrel_dampers_oem",
+   "slot": "dampers",
+   "name": "Stock dampers",
+   "brand": "hoshino",
+   "price": 160,
+   "weight": 12,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "zeta_bump": 0.22,
+    "zeta_rebound": 0.35
+   },
+   "info": "Control how fast the springs move. Worn dampers make the car float and bounce."
+  },
+  {
+   "id": "stancelab_dampers_sport",
+   "slot": "dampers",
+   "name": "Sport dampers",
+   "brand": "stancelab",
+   "price": 480,
+   "weight": 11,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "zeta_bump": 0.32,
+    "zeta_rebound": 0.55
+   },
+   "info": "Firmer damping keeps the body flat and tyres planted \u2014 match them to stiffer springs."
+  },
+  {
+   "id": "kestrel_pads_oem",
+   "slot": "brake_pads",
+   "name": "Organic brake pads",
+   "brand": "hoshino",
+   "price": 60,
+   "weight": 2,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "mu": 0.36
+   },
+   "info": "Quiet, low dust, fade when hot."
+  },
+  {
+   "id": "ironbridge_pads_sport",
+   "slot": "brake_pads",
+   "name": "Ironbridge sport pads",
+   "brand": "ironbridge",
+   "price": 180,
+   "weight": 2,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "mu": 0.46
+   },
+   "info": "Higher friction and temperature resistance."
+  },
+  {
+   "id": "kestrel_rotors_oem",
+   "slot": "rotors",
+   "name": "Stock 242 mm rotors",
+   "brand": "hoshino",
+   "price": 140,
+   "weight": 24,
+   "quality": 2,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "diameter_mm": 242,
+    "min_wheel_in": 13
+   },
+   "info": "Brake torque = clamping force \u00d7 friction \u00d7 rotor radius."
+  },
+  {
+   "id": "ironbridge_rotors_276",
+   "slot": "rotors",
+   "name": "Ironbridge 276 mm big brake kit",
+   "brand": "ironbridge",
+   "price": 950,
+   "weight": 26,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "diameter_mm": 276,
+    "min_wheel_in": 15
+   },
+   "info": "Bigger rotors = more leverage and heat capacity. Needs at least 15\" wheels to clear the calipers."
+  },
+  {
+   "id": "takuma_tr25_turbo",
+   "slot": "forced_induction",
+   "name": "Takuma TR25 turbo kit",
+   "brand": "takuma",
+   "price": 2600,
+   "weight": 14,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.2,
+    "default_boost": 0.6,
+    "spool_start": 2800,
+    "spool_full": 4300,
+    "compressor_hp": 250,
+    "lag": 0.9,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Exhaust gas spins a turbine that drives a compressor, forcing more air in. Free power from wasted heat, but it needs exhaust flow to spool: below ~3000 rpm, and right after you get back on the throttle, there's lag."
+  },
+  {
+   "id": "takuma_tr28_turbo",
+   "slot": "forced_induction",
+   "name": "Takuma TR28 big turbo kit",
+   "brand": "takuma",
+   "price": 3400,
+   "weight": 16,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.6,
+    "default_boost": 0.8,
+    "spool_start": 3500,
+    "spool_full": 5300,
+    "compressor_hp": 340,
+    "lag": 1.4,
+    "needs_turbo_manifold": 1
+   },
+   "info": "A bigger compressor flows far more air at high rpm, but the bigger turbine takes longer to spool. More top end, more lag."
+  },
+  {
+   "id": "orochi_roots_sc",
+   "slot": "forced_induction",
+   "name": "Orochi Roots supercharger",
+   "brand": "orochi",
+   "price": 3000,
+   "weight": 18,
+   "quality": 4,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "type": 2,
+    "max_boost": 0.7,
+    "default_boost": 0.5,
+    "spool_start": 1200,
+    "spool_full": 3200,
+    "compressor_hp": 220,
+    "lag": 0.05,
+    "parasitic_kw": 9
+   },
+   "info": "Belt-driven from the crank: instant boost from low rpm with no lag. Driving it costs engine power, and it heats the charge more than a turbo."
+  },
+  {
+   "id": "polar_ic_small",
+   "slot": "intercooler",
+   "name": "Polar Cool side-mount intercooler",
+   "brand": "polar",
+   "price": 300,
+   "weight": 5,
+   "quality": 3,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "efficiency": 0.55,
+    "pressure_drop": 0.03
+   },
+   "info": "Compressing air heats it. Hot air is less dense and more prone to knock. An intercooler cools the charge back down."
+  },
+  {
+   "id": "polar_ic_fmic",
+   "slot": "intercooler",
+   "name": "Polar Cool front-mount intercooler",
+   "brand": "polar",
+   "price": 560,
+   "weight": 9,
+   "quality": 4,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "efficiency": 0.75,
+    "pressure_drop": 0.06
+   },
+   "info": "Big core in the bumper airflow. Much cooler charge, at the cost of weight, longer piping and a little pressure loss."
+  },
+  {
+   "id": "sakai_turbo_manifold",
+   "slot": "exhaust_manifold",
+   "name": "Sakai turbo manifold",
+   "brand": "sakai",
+   "price": 480,
+   "weight": 9,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "airflow_hp": 160,
+    "turbo_flange": 1
+   },
+   "info": "Cast steel manifold with a turbo flange. A turbo bolts here, so a turbo kit needs it."
+  },
+  {
+   "id": "kestrel_diff_open_adjustable",
+   "slot": "differential",
+   "name": "Open diff + ring & pinion set",
+   "brand": "takuma",
+   "price": 650,
+   "weight": 25,
+   "quality": 3,
+   "fits": [
+    "kestrel"
+   ],
+   "stats": {
+    "final_drive": 4.3,
+    "lsd_lock": 0.0,
+    "adjustable_fd": 1
+   },
+   "info": "A selection of ring-and-pinion ratios (3.9\u20135.1) you can choose between on the bench."
+  }
+ ]
 }

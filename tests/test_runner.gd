@@ -12,6 +12,10 @@ func _ready() -> void:
 	await _test_spec_lessons()
 	await _test_drive()
 	await _test_save_roundtrip()
+	await _test_diff()
+	await _test_turbo_drive()
+	await _test_thermal()
+	await _test_bench_ui()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
 
@@ -25,7 +29,11 @@ func check(cond: bool, msg: String) -> void:
 func _test_data() -> void:
 	check(PartsDatabase.parts.size() > 50, "parts database loaded (%d)" % PartsDatabase.parts.size())
 	var b := VehicleBuild.create_stock("hoshino_kestrel_87")
-	check(b.installed.size() == b.slots().size(), "stock build fills every slot")
+	var required := 0
+	for slot: String in b.slots():
+		if not b.is_optional_slot(slot):
+			required += 1
+	check(b.installed.size() == required, "stock build fills every required slot")
 	await get_tree().process_frame
 
 
@@ -131,4 +139,126 @@ func _test_save_roundtrip() -> void:
 	check(SaveManager.load_game(), "save loads and passes integrity check")
 	var b2 := VehicleBuild.from_dict(SaveManager.data.get("current_build", {}))
 	check(b2 != null and b2.part_id("camshaft") == "orochi_cam_264", "build survives save/load")
+	await get_tree().process_frame
+
+
+func _test_diff() -> void:
+	var even := DrivetrainModel.split_force(1000.0, 1.0, 1.0, 0.0)
+	check(is_equal_approx(even.x, 500.0) and is_equal_approx(even.y, 500.0), "diff: equal split when both wheels grip")
+	var open := DrivetrainModel.split_force(1000.0, 0.1, 1.0, 0.0)
+	check(open.x + open.y < 400.0, "open diff: one spinning wheel kills total drive (%.0f N)" % (open.x + open.y))
+	var lsd := DrivetrainModel.split_force(1000.0, 0.1, 1.0, 0.5)
+	check(lsd.y > lsd.x * 2.0 and lsd.x + lsd.y > open.x + open.y * 1.5, "LSD sends torque to the gripping wheel (%.0f / %.0f N)" % [lsd.x, lsd.y])
+	var rev := DrivetrainModel.split_force(-1000.0, 0.1, 1.0, 0.5)
+	check(rev.x < 0.0 and rev.y < 0.0, "diff split keeps sign in reverse")
+	await get_tree().process_frame
+
+
+func _turbo_build() -> VehicleBuild:
+	var b := VehicleBuild.create_stock("hoshino_kestrel_87")
+	b.install("forced_induction", "takuma_tr25_turbo")
+	b.install("exhaust_manifold", "sakai_turbo_manifold")
+	b.install("intercooler", "polar_ic_fmic")
+	b.install("ecu", "redwire_ecu_standalone")
+	b.install("injectors", "vexel_inj_330")
+	b.install("fuel_pump", "vexel_fuelpump_190")
+	b.install("clutch", "takuma_clutch_stage2")
+	b.install("timing", "hk16_timing_oem")
+	return b
+
+
+func _test_turbo_drive() -> void:
+	var b := _turbo_build()
+	var s := VehicleSpec.from_build(b)
+	check(s.drivable, "turbo build is drivable")
+	check(s.engine.peak_hp() > 145.0, "turbo build makes more power (%.0f hp)" % s.engine.peak_hp())
+	var stock_ecu := _turbo_build()
+	stock_ecu.install("ecu", "hk16_ecu_oem")
+	var crit := false
+	for n: Dictionary in VehicleSpec.from_build(stock_ecu).notes:
+		if int(n["severity"]) == 2 and String(n["slot"]) == "ecu":
+			crit = true
+	check(crit, "inspection: turbo on stock ECU is critical")
+	b.tune["boost_bar"] = 0.9
+	check(VehicleSpec.from_build(b).engine.boost_target > s.engine.boost_target, "tuned boost is honoured")
+	b.tune.erase("boost_bar")
+	SaveManager.data["current_build"] = b.to_dict()
+	_main = load("res://scenes/main.tscn").instantiate()
+	add_child(_main)
+	await get_tree().physics_frame
+	var car: CarController = _main.car
+	car.global_transform = Transform3D(Basis(), Vector3(0, 0.6, -140))
+	for i in 120:
+		await get_tree().physics_frame
+	Input.action_press("accelerate", 1.0)
+	var t := 0.0
+	var t100 := -1.0
+	var peak_boost := 0.0
+	var boost_at_1s := -1.0
+	while t < 12.0 and car.speed_ms * 3.6 < 101.0:
+		await get_tree().physics_frame
+		t += 1.0 / Engine.physics_ticks_per_second
+		peak_boost = maxf(peak_boost, car.boost_bar)
+		if boost_at_1s < 0.0 and t >= 1.0:
+			boost_at_1s = car.boost_bar
+		if t100 < 0.0 and car.speed_ms * 3.6 >= 100.0:
+			t100 = t
+	Input.action_release("accelerate")
+	print("  INFO turbo 0-100 km/h %.1f s, boost after 1 s %.2f bar, peak %.2f bar" % [t100, boost_at_1s, peak_boost])
+	check(peak_boost > 0.4, "boost builds while driving")
+	check(boost_at_1s < peak_boost * 0.6, "turbo lag: little boost in the first second")
+	check(t100 > 0.0 and t100 < 8.5, "turbo build is quicker to 100 km/h than stock")
+	_main.queue_free()
+	await get_tree().process_frame
+
+
+func _test_thermal() -> void:
+	# Sit still at full throttle in neutral vs. pulling hard in a low gear at low speed:
+	# use a car with a weak radiator and big power, held against the brakes (dyno-style load).
+	var b := _turbo_build()
+	b.tune["boost_bar"] = 1.0
+	b.installed["radiator"]["condition"] = 0.2
+	SaveManager.data["current_build"] = b.to_dict()
+	_main = load("res://scenes/main.tscn").instantiate()
+	add_child(_main)
+	await get_tree().physics_frame
+	var car: CarController = _main.car
+	car.global_transform = Transform3D(Basis(), Vector3(0, 0.6, -140))
+	for i in 60:
+		await get_tree().physics_frame
+	var t0 := car.coolant_c
+	# Simulate sustained high load at low airflow directly through the thermal model.
+	for i in 1200:
+		car.power_kw = car.spec.engine.peak_power_kw * 0.8
+		car._update_thermal(1.0 / 120.0)
+	print("  INFO coolant %.0f -> %.0f C after 10 s heavy load at standstill airflow" % [t0, car.coolant_c])
+	check(car.coolant_c > t0 + 10.0, "coolant temperature rises under sustained load with poor airflow")
+	for i in 3600:
+		car.power_kw = 0.0
+		car._update_thermal(1.0 / 120.0)
+	check(car.coolant_c < 100.0, "engine cools back down off throttle (%.0f C)" % car.coolant_c)
+	_main.queue_free()
+	await get_tree().process_frame
+
+
+func _test_bench_ui() -> void:
+	var b := _turbo_build()
+	b.install("transmission", "takuma_t50_closeratio")
+	b.install("differential", "takuma_lsd_430")
+	var bench := GarageBench.new()
+	add_child(bench)
+	for portrait in [false, true]:
+		UIManager.is_portrait = portrait
+		bench.open(b, VehicleSpec.from_build(b))
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var sliders := bench.find_children("*", "HSlider", true, false)
+		var opts := bench.find_children("*", "OptionButton", true, false)
+		check(opts.size() == b.slots().size(), "bench (%s) lists every slot (%d)" % ["portrait" if portrait else "landscape", opts.size()])
+		check(sliders.size() == 8, "bench (%s) shows rev/boost/final-drive/5 gear sliders (%d)" % ["portrait" if portrait else "landscape", sliders.size()])
+	bench._set_gear_ratio(3.4, 0)
+	var s2 := VehicleSpec.from_build(b)
+	check(is_equal_approx(s2.drivetrain.ratios[0], 3.4), "gear ratio tune is applied (1st = %.2f)" % s2.drivetrain.ratios[0])
+	bench.queue_free()
+	UIManager.is_portrait = false
 	await get_tree().process_frame

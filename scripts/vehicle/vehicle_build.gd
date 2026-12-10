@@ -9,6 +9,9 @@ var vehicle_id: String = ""
 var def: Dictionary = {}
 ## slot -> {"id": String, "condition": float 0..1}
 var installed: Dictionary = {}
+## Player tuning (only honoured when the installed parts allow it), e.g.
+## {"boost_bar": 0.8, "rev_limit": 8200, "final_drive": 4.6, "ratios": [3.1, 2.0, ...]}
+var tune: Dictionary = {}
 
 
 static func create_stock(id: String) -> VehicleBuild:
@@ -35,11 +38,28 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 		var pid := String(e.get("id", ""))
 		if not PartsDatabase.get_part(pid).is_empty():
 			b.installed[slot] = {"id": pid, "condition": clampf(float(e.get("condition", 1.0)), 0.0, 1.0)}
+	var t: Variant = d.get("tune", {})
+	if t is Dictionary:
+		b.tune = t
 	return b
 
 
 func to_dict() -> Dictionary:
-	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true)}
+	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true), "tune": tune.duplicate(true)}
+
+
+func tune_value(key: String, default_value: float) -> float:
+	return float(tune.get(key, default_value))
+
+
+func set_tune(key: String, value: Variant) -> void:
+	tune[key] = value
+	changed.emit()
+
+
+func is_optional_slot(slot: String) -> bool:
+	var opt: Array = def.get("optional_slots", [])
+	return opt.has(slot)
 
 
 func slots() -> Array:

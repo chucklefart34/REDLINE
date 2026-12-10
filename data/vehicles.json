@@ -1,62 +1,185 @@
 {
-  "vehicles": [
-    {
-      "id": "hoshino_kestrel_87",
-      "name": "Hoshino Kestrel GT 1.6",
-      "year": 1987,
-      "platform": "kestrel",
-      "engine_family": "hk16",
-      "layout": "FR",
-      "chassis_mass": 590,
-      "wheelbase": 2.40,
-      "track_front": 1.42,
-      "track_rear": 1.42,
-      "front_weight_fraction": 0.53,
-      "cg_height": 0.48,
-      "drag_cd": 0.36,
-      "frontal_area": 1.9,
-      "fender_clearance_mm": 50,
-      "stock_offset_mm": 35,
-      "max_steer_deg": 34,
-      "body_color": [0.82, 0.83, 0.86],
-      "price": 3200,
-      "description": "A light, rear-drive late-80s hatch coupé. Modest power, honest handling, endless tuning potential.",
-      "slots": ["block", "crankshaft", "rods", "pistons", "head", "camshaft", "valve_springs", "timing",
-                "intake_manifold", "throttle_body", "injectors", "fuel_pump", "exhaust_manifold", "exhaust",
-                "ecu", "radiator", "water_pump", "oil_pump", "engine_mounts",
-                "transmission", "clutch", "flywheel", "differential",
-                "tires", "wheels", "springs", "dampers", "brake_pads", "rotors"],
-      "starting_parts": {
-        "block": {"id": "hk16_block_oem", "condition": 0.82},
-        "crankshaft": {"id": "hk16_crank_oem", "condition": 0.85},
-        "rods": {"id": "hk16_rods_oem", "condition": 0.84},
-        "pistons": {"id": "hk16_pistons_oem", "condition": 0.74},
-        "head": {"id": "hk16_head_oem", "condition": 0.8},
-        "camshaft": {"id": "hk16_cam_oem", "condition": 0.8},
-        "valve_springs": {"id": "hk16_springs_oem", "condition": 0.7},
-        "timing": {"id": "hk16_timing_oem", "condition": 0.32},
-        "intake_manifold": {"id": "hk16_intake_oem", "condition": 0.9},
-        "throttle_body": {"id": "hk16_tb_oem", "condition": 0.85},
-        "injectors": {"id": "hk16_inj_oem", "condition": 0.8},
-        "fuel_pump": {"id": "hk16_fuelpump_oem", "condition": 0.75},
-        "exhaust_manifold": {"id": "hk16_exhmani_oem", "condition": 0.85},
-        "exhaust": {"id": "kestrel_exhaust_oem", "condition": 0.6},
-        "ecu": {"id": "hk16_ecu_oem", "condition": 1.0},
-        "radiator": {"id": "kestrel_radiator_oem", "condition": 0.7},
-        "water_pump": {"id": "hk16_waterpump_oem", "condition": 0.65},
-        "oil_pump": {"id": "hk16_oilpump_oem", "condition": 0.8},
-        "engine_mounts": {"id": "kestrel_mounts_oem", "condition": 0.55},
-        "transmission": {"id": "kestrel_t50_oem", "condition": 0.8},
-        "clutch": {"id": "kestrel_clutch_oem", "condition": 0.6},
-        "flywheel": {"id": "kestrel_flywheel_oem", "condition": 0.9},
-        "differential": {"id": "kestrel_diff_open", "condition": 0.85},
-        "tires": {"id": "hoshino_tyre_185_60_14", "condition": 0.55},
-        "wheels": {"id": "kestrel_wheel_steel14", "condition": 0.9},
-        "springs": {"id": "kestrel_springs_oem", "condition": 0.8},
-        "dampers": {"id": "kestrel_dampers_oem", "condition": 0.42},
-        "brake_pads": {"id": "kestrel_pads_oem", "condition": 0.45},
-        "rotors": {"id": "kestrel_rotors_oem", "condition": 0.7}
-      }
+ "vehicles": [
+  {
+   "id": "hoshino_kestrel_87",
+   "name": "Hoshino Kestrel GT 1.6",
+   "year": 1987,
+   "platform": "kestrel",
+   "engine_family": "hk16",
+   "layout": "FR",
+   "chassis_mass": 590,
+   "wheelbase": 2.4,
+   "track_front": 1.42,
+   "track_rear": 1.42,
+   "front_weight_fraction": 0.53,
+   "cg_height": 0.48,
+   "drag_cd": 0.36,
+   "frontal_area": 1.9,
+   "fender_clearance_mm": 50,
+   "stock_offset_mm": 35,
+   "max_steer_deg": 34,
+   "body_color": [
+    0.82,
+    0.83,
+    0.86
+   ],
+   "price": 3200,
+   "description": "A light, rear-drive late-80s hatch coup\u00e9. Modest power, honest handling, endless tuning potential.",
+   "slots": [
+    "block",
+    "crankshaft",
+    "rods",
+    "pistons",
+    "head",
+    "camshaft",
+    "valve_springs",
+    "timing",
+    "intake_manifold",
+    "throttle_body",
+    "injectors",
+    "fuel_pump",
+    "exhaust_manifold",
+    "exhaust",
+    "forced_induction",
+    "intercooler",
+    "ecu",
+    "radiator",
+    "water_pump",
+    "oil_pump",
+    "engine_mounts",
+    "transmission",
+    "clutch",
+    "flywheel",
+    "differential",
+    "tires",
+    "wheels",
+    "springs",
+    "dampers",
+    "brake_pads",
+    "rotors"
+   ],
+   "starting_parts": {
+    "block": {
+     "id": "hk16_block_oem",
+     "condition": 0.82
+    },
+    "crankshaft": {
+     "id": "hk16_crank_oem",
+     "condition": 0.85
+    },
+    "rods": {
+     "id": "hk16_rods_oem",
+     "condition": 0.84
+    },
+    "pistons": {
+     "id": "hk16_pistons_oem",
+     "condition": 0.74
+    },
+    "head": {
+     "id": "hk16_head_oem",
+     "condition": 0.8
+    },
+    "camshaft": {
+     "id": "hk16_cam_oem",
+     "condition": 0.8
+    },
+    "valve_springs": {
+     "id": "hk16_springs_oem",
+     "condition": 0.7
+    },
+    "timing": {
+     "id": "hk16_timing_oem",
+     "condition": 0.32
+    },
+    "intake_manifold": {
+     "id": "hk16_intake_oem",
+     "condition": 0.9
+    },
+    "throttle_body": {
+     "id": "hk16_tb_oem",
+     "condition": 0.85
+    },
+    "injectors": {
+     "id": "hk16_inj_oem",
+     "condition": 0.8
+    },
+    "fuel_pump": {
+     "id": "hk16_fuelpump_oem",
+     "condition": 0.75
+    },
+    "exhaust_manifold": {
+     "id": "hk16_exhmani_oem",
+     "condition": 0.85
+    },
+    "exhaust": {
+     "id": "kestrel_exhaust_oem",
+     "condition": 0.6
+    },
+    "ecu": {
+     "id": "hk16_ecu_oem",
+     "condition": 1.0
+    },
+    "radiator": {
+     "id": "kestrel_radiator_oem",
+     "condition": 0.7
+    },
+    "water_pump": {
+     "id": "hk16_waterpump_oem",
+     "condition": 0.65
+    },
+    "oil_pump": {
+     "id": "hk16_oilpump_oem",
+     "condition": 0.8
+    },
+    "engine_mounts": {
+     "id": "kestrel_mounts_oem",
+     "condition": 0.55
+    },
+    "transmission": {
+     "id": "kestrel_t50_oem",
+     "condition": 0.8
+    },
+    "clutch": {
+     "id": "kestrel_clutch_oem",
+     "condition": 0.6
+    },
+    "flywheel": {
+     "id": "kestrel_flywheel_oem",
+     "condition": 0.9
+    },
+    "differential": {
+     "id": "kestrel_diff_open",
+     "condition": 0.85
+    },
+    "tires": {
+     "id": "hoshino_tyre_185_60_14",
+     "condition": 0.55
+    },
+    "wheels": {
+     "id": "kestrel_wheel_steel14",
+     "condition": 0.9
+    },
+    "springs": {
+     "id": "kestrel_springs_oem",
+     "condition": 0.8
+    },
+    "dampers": {
+     "id": "kestrel_dampers_oem",
+     "condition": 0.42
+    },
+    "brake_pads": {
+     "id": "kestrel_pads_oem",
+     "condition": 0.45
+    },
+    "rotors": {
+     "id": "kestrel_rotors_oem",
+     "condition": 0.7
     }
-  ]
+   },
+   "optional_slots": [
+    "forced_induction",
+    "intercooler"
+   ]
+  }
+ ]
 }

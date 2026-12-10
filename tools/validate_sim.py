@@ -22,6 +22,8 @@ IDLE_RPM = 900.0
 HP_PER_KW = 1.341
 INJ_HP_PER_CC = 0.152
 PUMP_HP_PER_LPH = 1.9
+INLET_K = 300.0
+KNOCK_LIMIT = 13.5
 ENGINE_SLOTS = ["block", "crankshaft", "rods", "pistons", "head", "camshaft", "valve_springs", "timing",
                 "intake_manifold", "throttle_body", "injectors", "fuel_pump", "exhaust_manifold", "exhaust",
                 "ecu", "radiator", "water_pump", "oil_pump"]
@@ -45,6 +47,7 @@ class Build:
     def __init__(self, vid):
         self.v = VEHICLES[vid]
         self.installed = {s: dict(e) for s, e in self.v["starting_parts"].items()}
+        self.tune = {}
 
     def install(self, slot, pid, cond=1.0):
         self.installed[slot] = {"id": pid, "condition": cond}
@@ -63,8 +66,23 @@ class Build:
         e = self.installed.get(slot)
         return e["condition"] if e else 0.0
 
+    def has(self, slot):
+        return slot in self.installed
+
     def mass(self):
         return self.v["chassis_mass"] + sum(PARTS[e["id"]]["weight"] for e in self.installed.values())
+
+
+def smoothstep(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def cal_factor(r):
+    if r >= 1.0:
+        return max(0.35, 1.0 - 0.9 * (r - 1.0) ** 1.3)
+    d = 1.0 - r
+    return max(0.35, 1.0 + 0.4 * d - 2.5 * d * d)
 
 
 class Engine:
@@ -75,7 +93,11 @@ class Engine:
         self.profile = min(1, max(0, b.stat("camshaft", "profile", 0.45) + b.stat("intake_manifold", "profile_shift", 0)))
         self.flow_hp = soft_min([b.stat(s, "airflow_hp", 150) for s in
                                  ["head", "intake_manifold", "throttle_body", "exhaust_manifold", "exhaust"]], 6.0)
-        limits = {"ecu": b.stat("ecu", "rev_limit", 7000), "camshaft": b.stat("camshaft", "rpm_limit", 8000),
+        self.tunable = b.stat("ecu", "tunable", 0) > 0.5
+        ecu_lim = b.stat("ecu", "rev_limit", 7000)
+        if self.tunable:
+            ecu_lim = min(max(b.tune.get("rev_limit", ecu_lim), 4000), ecu_lim)
+        limits = {"ecu": ecu_lim, "camshaft": b.stat("camshaft", "rpm_limit", 8000),
                   "valve_springs": b.stat("valve_springs", "rpm_limit", 8000), "rods": b.stat("rods", "rpm_limit", 8000),
                   "crankshaft": b.stat("crankshaft", "rpm_limit", 8000), "pistons": b.stat("pistons", "rpm_limit", 8000),
                   "timing": b.stat("timing", "rpm_limit", 8000), "oil_pump": b.stat("oil_pump", "rpm_limit", 8000)}
@@ -83,39 +105,72 @@ class Engine:
         self.rev_limit = limits[self.rev_source]
         inj = b.stat("injectors", "cc_min", 220)
         self.fuel_hp = min(inj * self.cyl * INJ_HP_PER_CC, b.stat("fuel_pump", "lph", 90) * PUMP_HP_PER_LPH)
-        cal = inj if b.stat("ecu", "tunable", 0) > 0.5 else b.stat("ecu", "calibrated_cc", 220)
+        cal = inj if self.tunable else b.stat("ecu", "calibrated_cc", 220)
         self.fuel_ratio = inj / cal
+        self.fi = 0; self.boost = 0; self.ic_eff = 0; self.ic_drop = 0; self.parasitic = 0; self.comp_hp = 0
+        if b.has("forced_induction"):
+            self.fi = int(b.stat("forced_induction", "type", 1))
+            mx = b.stat("forced_induction", "max_boost", 1)
+            dflt = b.stat("forced_induction", "default_boost", 0.5)
+            self.boost = min(max(b.tune.get("boost_bar", dflt), 0.2), mx) if self.tunable else dflt
+            self.boost *= 0.75 + 0.25 * b.cond("forced_induction")
+            self.s0 = b.stat("forced_induction", "spool_start", 3000)
+            self.s1 = b.stat("forced_induction", "spool_full", 4500)
+            self.comp_hp = b.stat("forced_induction", "compressor_hp", 250)
+            self.parasitic = b.stat("forced_induction", "parasitic_kw", 0)
+            self.ceff = 0.72 if self.fi == 1 else 0.55
+            if b.has("intercooler"):
+                self.ic_eff = b.stat("intercooler", "efficiency", 0.6) * (0.8 + 0.2 * b.cond("intercooler"))
+                self.ic_drop = b.stat("intercooler", "pressure_drop", 0.04)
         core = ["block", "pistons", "head", "camshaft", "valve_springs", "rods", "crankshaft"]
         self.condition_factor = 0.8 + 0.2 * sum(b.cond(s) for s in core) / len(core)
         self.weakest = min(b.stat(s, "strength_nm", 999) for s in ["block", "pistons", "rods", "crankshaft"])
         self.cooling_kw = b.stat("radiator", "cooling_kw", 70) * b.stat("water_pump", "flow", 1.0) * (0.6 + 0.4 * b.cond("radiator"))
         self.scan()
 
-    def calibration_factor(self):
-        r = self.fuel_ratio
-        if r >= 1.0:
-            return max(0.35, 1.0 - 0.9 * (r - 1.0) ** 1.3)
-        d = 1.0 - r
-        return max(0.35, 1.0 + 0.4 * d - 2.5 * d * d)
+    def boost_at(self, rpm):
+        if not self.fi:
+            return 0.0
+        f = smoothstep(self.s0, self.s1, rpm)
+        if self.fi == 2:
+            f = lerp(0.35, 1.0, f)
+        return max(0.0, self.boost * f - self.ic_drop * f)
 
-    def raw_kw(self, rpm):
+    def charge_heat(self, pr):
+        if pr <= 1:
+            return 0.0
+        return INLET_K * (pr ** 0.286 - 1) / self.ceff * (1 - self.ic_eff)
+
+    def knock(self, pr):
+        return self.cr * pr ** 0.45 * (1 + self.charge_heat(pr) / INLET_K)
+
+    def raw_kw(self, rpm, fr=None):
+        fr = self.fuel_ratio if fr is None else fr
         peak = lerp(3800, 6800, self.profile)
         width = lerp(3400, 2300, self.profile)
-        x = (rpm - peak) / width
+        x = (rpm - peak) / (width * 1.4 if rpm < peak else width)
         ve = max(0.3, lerp(0.88, 0.97, self.profile) * math.exp(-0.5 * x * x))
         eff = (1 - self.cr ** -0.3) / (1 - CR_REF ** -0.3)
-        t = self.disp * NM_PER_LITRE_REF * ve * eff * self.condition_factor * self.calibration_factor()
+        t = self.disp * NM_PER_LITRE_REF * ve * eff * self.condition_factor * cal_factor(fr)
         return t * rpm / 9549.0
 
-    def torque(self, rpm):
+    def torque(self, rpm, frac=1.0):
         rpm = min(max(rpm, IDLE_RPM * 0.5), self.rev_limit)
-        kw = self.raw_kw(rpm)
-        kw = soft_cap(kw, self.flow_hp / HP_PER_KW, 8.0)
+        pr = 1 + self.boost_at(rpm) * frac
+        dens = pr * INLET_K / (INLET_K + self.charge_heat(pr))
+        fr = self.fuel_ratio / pr if (pr > 1 and not self.tunable) else self.fuel_ratio
+        k = self.knock(pr)
+        kf = 1.0 if k <= KNOCK_LIMIT else 1 - min(0.3, (k - KNOCK_LIMIT) * 0.1)
+        kw = self.raw_kw(rpm, fr) * dens * kf
+        kw = soft_cap(kw, self.flow_hp * pr / HP_PER_KW, 8.0)
+        if self.fi:
+            kw = soft_cap(kw, self.comp_hp / HP_PER_KW, 6.0)
         kw = soft_cap(kw, self.fuel_hp / HP_PER_KW, 12.0)
+        kw -= self.parasitic * (rpm / self.rev_limit) ** 2
         return kw * 9549.0 / rpm
 
     def scan(self):
-        self.pt = self.ptr = self.pp = self.ppr = 0
+        self.pt = self.ptr = self.pp = self.ppr = self.kpeak = 0
         rpm = 1000.0
         while rpm <= self.rev_limit:
             t = self.torque(rpm)
@@ -124,7 +179,9 @@ class Engine:
                 self.pt, self.ptr = t, rpm
             if kw > self.pp:
                 self.pp, self.ppr = kw, rpm
+            self.kpeak = max(self.kpeak, self.knock(1 + self.boost_at(rpm)))
             rpm += 50
+        self.detonation = self.kpeak > KNOCK_LIMIT and not self.tunable
 
 
 def tire_radius(b):
@@ -203,6 +260,8 @@ def main():
     print("== Data integrity ==")
     for vid, v in VEHICLES.items():
         for slot in v["slots"]:
+            if slot in v.get("optional_slots", []):
+                continue
             e = v["starting_parts"].get(slot)
             check(e is not None and e["id"] in PARTS and PARTS[e["id"]]["slot"] == slot, f"{vid}: slot {slot} filled with matching part")
     for pid, p in PARTS.items():
@@ -267,6 +326,47 @@ def main():
     print(f"  speed at limiter in 5th: {v_lim_stock:.0f} -> {v_lim_short:.0f} km/h")
     check(t_s < t100, "shorter final drive accelerates harder")
     check(v_lim_short < v_lim_stock, "shorter final drive reaches the limiter at a lower speed")
+
+    print("\n== Forced induction ==")
+    def turbo_build(fi="takuma_tr25_turbo", ecu=True, ic="polar_ic_fmic", fuel=True, boost=None, pistons=None):
+        t = Build("hoshino_kestrel_87")
+        t.install("forced_induction", fi)
+        if fi != "orochi_roots_sc":
+            t.install("exhaust_manifold", "sakai_turbo_manifold")
+        if ic:
+            t.install("intercooler", ic)
+        if ecu:
+            t.install("ecu", "redwire_ecu_standalone")
+        if fuel:
+            t.install("injectors", "vexel_inj_330"); t.install("fuel_pump", "vexel_fuelpump_190")
+        if pistons:
+            t.install("pistons", pistons)
+        if boost is not None:
+            t.tune["boost_bar"] = boost
+        return t
+    tb = turbo_build(); et = Engine(tb)
+    print(f"  TR25 0.6 bar, FMIC, tuned: {et.pp*HP_PER_KW:.0f} hp @ {et.ppr:.0f}, {et.pt:.0f} Nm @ {et.ptr:.0f}, knock {et.kpeak:.1f}")
+    check(150 <= et.pp * HP_PER_KW <= 200, "mild turbo build lands at 150-200 hp")
+    check(et.torque(2500) < e.torque(2500) * 1.1, "turbo makes little extra torque before it spools (2500 rpm)")
+    check(et.torque(5000) > e.torque(5000) * 1.3, "turbo makes big torque once spooled (5000 rpm)")
+    check(et.torque(5000, 0.0) < et.torque(5000) * 0.8, "unspooled turbo (lag) gives much less torque")
+    check(not et.detonation, "properly built turbo engine doesn't detonate")
+    raw = Engine(turbo_build(ecu=False, fuel=False))
+    check(raw.detonation or raw.torque(5000) < et.torque(5000), "turbo on stock ECU is lean and/or detonates")
+    noic = Engine(turbo_build(ic=None, boost=1.0))
+    ic = Engine(turbo_build(boost=1.0))
+    print(f"  1.0 bar: knock with IC {ic.kpeak:.1f}, without {noic.kpeak:.1f}; {ic.pp*HP_PER_KW:.0f} vs {noic.pp*HP_PER_KW:.0f} hp")
+    check(noic.kpeak > ic.kpeak and noic.pp < ic.pp, "intercooler lowers knock and raises power")
+    hc = Engine(turbo_build(boost=1.0, pistons="kinetic_pistons_105"))
+    check(hc.kpeak > KNOCK_LIMIT, f"10.5:1 pistons at 1.0 bar hit the knock limit ({hc.kpeak:.1f})")
+    check(ic.pt > ic.weakest, f"1.0 bar torque ({ic.pt:.0f} Nm) exceeds stock rods ({ic.weakest} Nm)")
+    sc = Engine(turbo_build(fi="orochi_roots_sc"))
+    print(f"  Roots SC: {sc.pp*HP_PER_KW:.0f} hp, 2500 rpm {sc.torque(2500):.0f} Nm vs turbo {et.torque(2500):.0f} Nm")
+    check(sc.torque(2500) > et.torque(2500), "supercharger has more low-rpm torque than the turbo")
+    lim = Build("hoshino_kestrel_87"); lim.install("ecu", "redwire_ecu_standalone"); lim.tune["rev_limit"] = 7000
+    check(Engine(lim).rev_limit == 7000, "tunable ECU honours a lower tuned rev limit")
+    lim.tune["rev_limit"] = 9999
+    check(Engine(lim).rev_limit == 7600, "tuned rev limit can't exceed the mechanical limit (springs)")
 
     print("\n== Fitment ==")
     n, bl, f = fitment(Build("hoshino_kestrel_87"))

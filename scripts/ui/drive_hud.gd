@@ -105,7 +105,19 @@ func _draw() -> void:
 	var g := car.gear_label()
 	draw_string(font, centre + Vector2(-10, 66), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(1, 0.75, 0.3))
 
+	# Coolant temperature and boost
+	var info_y := centre.y + r + 56.0 if UIManager.is_portrait else centre.y - r - 56.0
+	var tc := car.coolant_c
+	var tcol := Color(0.5, 0.8, 1.0) if tc < 80.0 else (Color(0.6, 1.0, 0.6) if tc < 105.0 else (Color(1.0, 0.75, 0.2) if tc < CarController.OVERHEAT_C else Color(1, 0.25, 0.2)))
+	var info := "TEMP %d°C" % int(tc)
+	if car.spec.engine.induction != EngineModel.Induction.NA:
+		info += "    BOOST %+.2f bar" % (car.boost_bar if car.throttle > 0.05 else -0.5 * (1.0 - car.throttle))
+	var iw := font.get_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	draw_string(font, Vector2(size.x * 0.5 - iw / 2.0, info_y), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, tcol)
+
 	var warn: PackedStringArray = []
+	if car.overheating:
+		warn.append("OVERHEAT — power reduced")
 	if not car.spec.drivable:
 		warn.append("NOT DRIVABLE — open the Bench")
 	if car.clutch_slipping and absf(car.speed_ms) > 4.0:

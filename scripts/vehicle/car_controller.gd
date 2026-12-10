@@ -7,6 +7,9 @@ signal shifted(gear: int)
 
 const ATTACH_Y := 0.35         # suspension mount height above the chassis origin
 const STOCK_SAG := 0.10        # static compression used to place the body at stock ride height
+const THERMAL_MASS_KJ := 30.0  # coolant + block heat capacity, kJ/K
+const AMBIENT_C := 25.0
+const OVERHEAT_C := 112.0
 
 var spec: VehicleSpec
 var auto_transmission := true
@@ -22,6 +25,13 @@ var steer := 0.0
 var clutch_slipping := false
 var limiter_active := false
 var wheelspin := false
+var boost_frac := 0.0          # 0..1 how spooled the compressor is
+var boost_bar := 0.0           # current manifold boost
+var coolant_c := 88.0
+var overheating := false
+var power_kw := 0.0
+## Abuse counters consumed by the damage model (Milestone 6).
+var stress_log := {"overheat_s": 0.0, "knock_s": 0.0, "limiter_s": 0.0, "clutch_slip_s": 0.0, "max_rpm": 0.0}
 
 var _wheels: Array[VehicleWheel3D] = []
 var _driven: Array[VehicleWheel3D] = []
@@ -161,6 +171,19 @@ func _physics_process(delta: float) -> void:
 	if traction_control and wheelspin and absf(speed_ms) > 1.0:
 		throttle *= 0.35
 
+	# --- Forced induction spool (lag) ---------------------------------------------------
+	if eng.induction != EngineModel.Induction.NA:
+		var target := thr_in if not limiter_active else 0.3
+		if eng.induction == EngineModel.Induction.TURBO:
+			# A turbo needs exhaust energy: little spool below its threshold rpm.
+			target *= clampf((engine_rpm - eng.spool_start * 0.6) / (eng.spool_full - eng.spool_start * 0.6), 0.0, 1.0)
+		var tau := maxf(0.02, eng.boost_lag * (1.0 if target > boost_frac else 0.4))
+		boost_frac += (target - boost_frac) * (1.0 - exp(-delta / tau))
+		boost_bar = eng.boost_at(engine_rpm) * boost_frac
+	var derate := 1.0
+	if coolant_c > OVERHEAT_C:
+		derate = lerpf(1.0, 0.6, clampf((coolant_c - OVERHEAT_C) / 13.0, 0.0, 1.0))
+
 	var coupled := ratio != 0.0 and _shift_timer <= 0.0
 	clutch_slipping = false
 	var drive_torque := 0.0
@@ -173,19 +196,22 @@ func _physics_process(delta: float) -> void:
 			# Clutch partly engaged: only throttle torque is passed on (no engine braking at a crawl).
 			clutch_slipping = throttle > 0.05
 			engine_rpm = move_toward(engine_rpm, slip_rpm, delta * 9000.0)
-			t_engine = eng.torque_at(engine_rpm) * throttle
+			t_engine = eng.torque_at(engine_rpm, boost_frac) * throttle * derate
 		else:
 			engine_rpm = coupled_rpm
-			t_engine = eng.torque_at(engine_rpm) * throttle - eng.engine_brake_torque(engine_rpm) * (1.0 - throttle)
+			t_engine = eng.torque_at(engine_rpm, boost_frac) * throttle * derate - eng.engine_brake_torque(engine_rpm) * (1.0 - throttle)
 		if t_engine > spec.drivetrain.clutch_capacity_nm:
 			t_engine = spec.drivetrain.clutch_capacity_nm
 			clutch_slipping = true
 		drive_torque = t_engine
 	else:
 		# Neutral or mid-shift: the engine revs freely against its own inertia.
-		var net := eng.torque_at(engine_rpm) * throttle - eng.engine_brake_torque(engine_rpm) * 1.5
+		var net := eng.torque_at(engine_rpm, boost_frac) * throttle * derate - eng.engine_brake_torque(engine_rpm) * 1.5
 		engine_rpm += net / eng.inertia * delta * 60.0 / TAU
 	engine_rpm = clampf(engine_rpm, EngineModel.IDLE_RPM, eng.rev_limit + 150.0)
+	power_kw = maxf(0.0, drive_torque) * engine_rpm / 9549.0 if coupled else 0.0
+	_update_thermal(delta)
+	_update_stress_log(delta)
 
 	var wheel_force := drive_torque * ratio * spec.drivetrain.efficiency / spec.tire_radius
 	brake_input = brk_in
@@ -197,6 +223,7 @@ func _physics_process(delta: float) -> void:
 			if absf(w.get_rpm()) < body_wheel_rpm * 0.25:
 				brake_total *= 0.7  # crude ABS: release pressure when a wheel locks
 				break
+	var split := _diff_split(wheel_force)
 	for w in _wheels:
 		var share := spec.brake_bias_front if w.use_as_steering else (1.0 - spec.brake_bias_front)
 		var b_force := brake_total * share / 2.0
@@ -206,7 +233,7 @@ func _physics_process(delta: float) -> void:
 		w.brake = b_force * delta
 		var e_force := 0.0
 		if _driven.has(w) and b_force <= 0.0:
-			e_force = wheel_force / float(_driven.size())
+			e_force = split[_driven.find(w)] if _driven.size() == 2 else wheel_force / float(_driven.size())
 		w.engine_force = e_force
 		if _rear.has(w):
 			w.wheel_friction_slip = _base_rear_slip * (0.55 if handbrake else 1.0)
@@ -283,3 +310,47 @@ func reset_upright() -> void:
 	angular_velocity = Vector3.ZERO
 	engine_rpm = EngineModel.IDLE_RPM
 	_force_gear(1 if spec.drivetrain.gear_count() > 0 else 0)
+
+
+## Differential: compares the two driven wheels. If one is spinning faster or is in the air,
+## an open diff limits BOTH to what the spinning wheel can hold; an LSD biases torque to the
+## gripping wheel.
+func _diff_split(total: float) -> Vector2:
+	if _driven.size() != 2:
+		return Vector2(total * 0.5, total * 0.5)
+	var a := _driven[0]
+	var b := _driven[1]
+	var ra := absf(a.get_rpm())
+	var rb := absf(b.get_rpm())
+	var ga := 1.0 if a.is_in_contact() else 0.0
+	var gb := 1.0 if b.is_in_contact() else 0.0
+	var lo := minf(ra, rb) + 30.0
+	if ra > lo * 1.15:
+		ga = minf(ga, clampf(1.0 - (ra / lo - 1.15) * 2.0, 0.0, 1.0))
+	if rb > lo * 1.15:
+		gb = minf(gb, clampf(1.0 - (rb / lo - 1.15) * 2.0, 0.0, 1.0))
+	return DrivetrainModel.split_force(total, ga, gb, spec.drivetrain.lsd_lock)
+
+
+func _update_thermal(delta: float) -> void:
+	var eng := spec.engine
+	var heat_in := power_kw * eng.heat_factor + 2.5
+	var airflow := clampf(0.35 + absf(speed_ms) / 25.0, 0.35, 1.3)   # electric fan when stationary
+	var thermostat := lerpf(0.06, 1.0, smoothstep(80.0, 92.0, coolant_c))
+	var cooling := eng.cooling_kw * airflow * thermostat * (coolant_c - AMBIENT_C) / 70.0
+	coolant_c += (heat_in - cooling) / THERMAL_MASS_KJ * delta
+	coolant_c = clampf(coolant_c, AMBIENT_C, 135.0)
+	overheating = coolant_c > OVERHEAT_C
+
+
+func _update_stress_log(delta: float) -> void:
+	if overheating:
+		stress_log["overheat_s"] += delta
+	if limiter_active:
+		stress_log["limiter_s"] += delta
+	if clutch_slipping and throttle > 0.5:
+		stress_log["clutch_slip_s"] += delta
+	if spec.engine.induction != EngineModel.Induction.NA and throttle > 0.7:
+		if spec.engine.knock_index(1.0 + boost_bar) > EngineModel.KNOCK_LIMIT and not spec.engine.ecu_tunable:
+			stress_log["knock_s"] += delta
+	stress_log["max_rpm"] = maxf(float(stress_log["max_rpm"]), engine_rpm)
