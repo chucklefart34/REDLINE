@@ -8,6 +8,7 @@ var _fails := 0
 func _ready() -> void:
 	print("== REDLINE integration tests ==")
 	GameState.new_career("standard")
+	SaveManager.set_setting("free_roam_time", "night")
 	await _test_data()
 	await _test_spec_lessons()
 	await _test_diff()
@@ -24,6 +25,10 @@ func _ready() -> void:
 	await _test_tyres_brakes_arb()
 	await _test_engine_bay()
 	await _test_dealership()
+	await _test_visible_damage()
+	await _test_alignment()
+	await _test_garage_lift()
+	await _test_time_of_day()
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -556,4 +561,171 @@ func _test_dealership() -> void:
 	check(fr._near == "dealer", "pulling into the dealership marker offers to enter")
 	fr.queue_free()
 	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _test_visible_damage() -> void:
+	var b := _fresh_build()
+	DamageModel.impact(b, 60000.0, Vector3(0, 0, 1))
+	check(float(b.dents["front"]) > 0.5 and float(b.dents["rear"]) == 0.0, "a front hit dents the front zone (%.2f)" % float(b.dents["front"]))
+	var cd := CarDisplay.create(b)
+	add_child(cd)
+	await get_tree().process_frame
+	var clean := CarDisplay.create(_fresh_build())
+	add_child(clean)
+	await get_tree().process_frame
+	var shell_d: MeshInstance3D = cd.body.get_node("Shell")
+	var shell_c: MeshInstance3D = clean.body.get_node("Shell")
+	var vd: PackedVector3Array = shell_d.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var vc: PackedVector3Array = shell_c.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var max_front := -99.0
+	var max_front_c := -99.0
+	for i in vd.size():
+		max_front = maxf(max_front, vd[i].z)
+		max_front_c = maxf(max_front_c, vc[i].z)
+	check(max_front < max_front_c - 0.05, "the nose is crushed back (%.2f m)" % (max_front_c - max_front))
+	check(cd.body.bumper_state["front"] == 1 and absf(cd.body.bumper_f.rotation.z) > 0.1, "front bumper hangs off one side")
+	check(cd.body.broken["head_l"] or cd.body.broken["head_r"], "a headlight is smashed")
+	check(not cd.body.broken["tail_l"] and not cd.body.broken["tail_r"], "tail lights untouched by a front hit")
+	b.dents["front"] = 0.95
+	cd.body.apply_damage(b.dents)
+	check(cd.body.bumper_state["front"] == 2 and not cd.body.bumper_f.visible, "a big enough hit knocks the bumper off")
+	check(cd.body.headlights_working() == 0, "both headlights out")
+	cd.queue_free()
+	clean.queue_free()
+	# Persist + repair
+	var rt := VehicleBuild.from_dict(b.to_dict())
+	check(absf(float(rt.dents["front"]) - 0.95) < 0.001, "dents survive save/load")
+	GameState.build = rt
+	GameState.money = 50000
+	GameState.repair_body()
+	check(float(GameState.build.dents["front"]) == 0.0, "body repair straightens the panels")
+	# Live: smoke and steam
+	var sb := _fresh_build()
+	sb.installed["radiator"]["condition"] = 0.1
+	sb.installed["pistons"]["condition"] = 0.1
+	var fr := _drive_session(sb)
+	await get_tree().physics_frame
+	fr.car.throttle = 1.0
+	var lv := fr.car.fx.levels()
+	check(float(lv["steam"]) > 0.5, "a holed radiator steams (%.2f)" % float(lv["steam"]))
+	check(float(lv["oil_smoke"]) > 0.3, "worn pistons smoke under load (%.2f)" % float(lv["oil_smoke"]))
+	check(fr.car.fx.tyre.size() >= 2, "tyre smoke emitters on the driven wheels")
+	# Live crash: the session dents the car and a big hit throws the bumper on the road.
+	fr.car.linear_velocity = fr.car.global_transform.basis.z * 20.0
+	fr._on_impact(200000.0, Vector3(0, 0, 1))
+	await get_tree().physics_frame
+	check(fr.car.body.bumper_state["front"] == 2 and fr.car.body.bumper_f == null, "bumper falls off the moving car")
+	check(get_tree().current_scene.find_child("LooseBumper", true, false) != null, "loose bumper lands in the world")
+	check(fr.car.headlight == null or fr.car.headlight.light_energy < 6.0, "smashed lamps light less")
+	fr.queue_free()
+	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _test_alignment() -> void:
+	check(Alignment.lateral_mult(-2.5) > Alignment.lateral_mult(0.0) and Alignment.lateral_mult(-2.5) > Alignment.lateral_mult(-4.5), "cornering grip peaks near -2.5 deg camber")
+	check(Alignment.long_mult(-3.5) < Alignment.long_mult(-0.5), "big camber costs braking/traction grip")
+	var b := _fresh_build()
+	var r := Alignment.range_of(b, "camber_f")
+	check(r.y - r.x <= 1.01, "stock bolts: only ±0.5 deg of camber adjustment")
+	check(not Alignment.adjustable(b, "caster"), "stock caster is fixed")
+	b.set_tune("camber_f", -4.0)
+	check(Alignment.value(b, "camber_f") >= r.x - 0.001, "camber setting clamped to what the hardware allows (%.1f)" % Alignment.value(b, "camber_f"))
+	b.install("springs", "stancelab_lowering_springs")
+	check(Alignment.stock_value(b, "camber_f") < -1.5, "lowering springs pull camber negative by themselves (%.1f)" % Alignment.stock_value(b, "camber_f"))
+	b.install("springs", "stancelab_coilover_springs")
+	check(Alignment.adjustable(b, "caster") and Alignment.range_of(b, "camber_f").x <= -4.0, "camber plates unlock the full range")
+	b.set_tune("camber_f", -4.0)
+	b.set_tune("toe_f", 2.0)
+	check(Alignment.tyre_wear_mult(b) > 1.3, "aggressive camber + toe wears tyres faster (x%.2f)" % Alignment.tyre_wear_mult(b))
+	check(Alignment.notes(b).size() > 0, "mechanic explains the alignment")
+	# Physics: same steady turn, more lateral grip with sensible camber.
+	for cam in [0.5, -2.5]:
+		var ab := _fresh_build()
+		ab.install("springs", "stancelab_coilover_springs")
+		ab.set_tune("camber_f", cam)
+		ab.set_tune("camber_r", cam)
+		var fr := _drive_session(ab)
+		fr.car.reset_to(Transform3D(Basis(), Vector3(0, 0.7, 50)))
+		check(absf(fr.car._cam.x - cam) < 0.01, "car uses the tuned camber (%.1f)" % fr.car._cam.x)
+		var ang: Vector2 = fr.car._wheel_angles[0]
+		check(signf(ang.x) == signf(-cam) or cam == 0.0, "wheel visual leans with camber")
+		fr.queue_free()
+		await get_tree().process_frame
+	# Caliper stays still while the wheel turns.
+	var fr2 := _drive_session(_fresh_build())
+	fr2.car.ai_throttle = 0.6
+	for i in 90:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	var cal: Node3D = fr2.car._calipers[0]
+	var up_before := cal.global_transform.basis.y
+	for i in 20:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	check(cal.global_transform.basis.y.dot(up_before) > 0.98, "brake caliper doesn't spin with the wheel")
+	fr2.queue_free()
+	await get_tree().process_frame
+
+
+func _test_garage_lift() -> void:
+	GameState.build = _fresh_build()
+	var gw := GarageWorld.new()
+	add_child(gw)
+	await get_tree().process_frame
+	check(gw.display != null and gw.display.corners.size() == 4, "car has four suspension corners")
+	check(gw.display.corners[0].slots.has("springs") and gw.display.corners[0].slots.has("rotors"), "corner shows spring, damper and brake disc")
+	gw.set_lift(true)
+	for i in 120:
+		await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout
+	check(gw.display.position.y > 1.0, "lift raises the car (%.2f m)" % gw.display.position.y)
+	var w0 := gw.display.wheels[0].position
+	gw.set_wheel_off(true)
+	await get_tree().create_timer(1.2).timeout
+	check(gw.display.wheels[0].position.distance_to(w0) > 0.5, "front-left wheel comes off")
+	var rotor_left_on_hub := false
+	for n in gw.display.corners[0].slots.get("rotors", []):
+		rotor_left_on_hub = true
+	check(rotor_left_on_hub, "brake disc stays on the hub")
+	# Install animation: swapping springs plays on the corner.
+	GameState.build.install("springs", "stancelab_lowering_springs")
+	GameState.save()
+	await get_tree().process_frame
+	var spring: Node3D = gw.display.corners[0].get_node("Spring")
+	await get_tree().create_timer(0.05).timeout
+	check(spring != null, "new springs shown on the corner")
+	gw.set_wheel_off(false)
+	gw.set_lift(false)
+	await get_tree().create_timer(2.0).timeout
+	check(gw.display.position.y < 0.01, "lift comes back down")
+	gw.queue_free()
+	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _test_time_of_day() -> void:
+	var a := Atmosphere.create("dusk")
+	add_child(a)
+	check(a.sun.visible and a.sun.light_color.g < 0.7, "dusk: low orange sun")
+	a.apply("dawn")
+	check(a.env_node.environment.fog_density > 0.005, "dawn: morning mist")
+	check(float(Art.building_material().get_shader_parameter("lit_ratio")) < 0.2, "dawn: most windows dark")
+	a.apply("night")
+	check(not a.sun.visible and float(Art.building_material().get_shader_parameter("lit_ratio")) > 0.25, "night: no sun, city lit")
+	a.queue_free()
+	check(Atmosphere.ambient_for("dawn") < Atmosphere.ambient_for("dusk"), "dawn air is colder than dusk")
+	var offers := RaceGen.make_offers(1, 99)
+	var times := {}
+	for k in 30:
+		for ev: Dictionary in RaceGen.make_offers(1, k):
+			times[String(ev["time"])] = true
+	check(times.size() == 3 and offers[0].has("time"), "events run at night, dusk and dawn")
+	SaveManager.set_setting("free_roam_time", "dawn")
+	var fr := _drive_session(_fresh_build())
+	check(absf(fr.car.ambient_c - 13.0) < 0.1 and fr.car.tyre_c.x < 40.0, "dawn: cold air (%.0f C), cold tyres (%.0f C)" % [fr.car.ambient_c, fr.car.tyre_c.x])
+	fr.queue_free()
+	SaveManager.set_setting("free_roam_time", "night")
+	Atmosphere.current = "night"
 	await get_tree().process_frame

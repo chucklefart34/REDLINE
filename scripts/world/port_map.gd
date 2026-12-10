@@ -17,12 +17,14 @@ var locations := {}
 var _dealer_cars: Node3D
 var _lot_cars: Node3D
 const DEALER_POS := Vector3(0, 0, 215)
+var atmosphere: Atmosphere
 const LOT_POS := Vector3(330, 0, -75)
 
 
 func _ready() -> void:
 	rng.seed = 1987
-	add_child(Art.night_environment())
+	atmosphere = Atmosphere.create(Atmosphere.current)
+	add_child(atmosphere)
 	_ground()
 	var xs := [-HALF_X + 30.0, -150.0, 150.0, HALF_X - 30.0]
 	var zs := [-HALF_Z + 30.0, 0.0, HALF_Z - 80.0]
@@ -45,6 +47,8 @@ func _ready() -> void:
 	var pool := LampLightPool.new()
 	pool.lamps = lamp_heads
 	add_child(pool)
+	atmosphere.pool = pool
+	atmosphere.apply(atmosphere.time)
 
 
 func _ground() -> void:

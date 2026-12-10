@@ -62,11 +62,11 @@ func _frame_car(portrait: bool) -> void:
 		return
 	world.set_view_offset(Vector3.ZERO)
 	if portrait:
-		world.cam.h_offset = 0.0
-		world.cam.v_offset = -1.3
+		world.cam.frame_h = 0.0
+		world.cam.frame_v = -1.3
 	else:
-		world.cam.v_offset = 0.0
-		world.cam.h_offset = -1.7 if dock_left else 1.7
+		world.cam.frame_v = 0.0
+		world.cam.frame_h = -1.7 if dock_left else 1.7
 
 
 ## Override in each screen.

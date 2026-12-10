@@ -10,13 +10,14 @@ const UPDATE_EVERY := 0.2
 var lamps: Array[Vector3] = []
 var _lights: Array[OmniLight3D] = []
 var _timer := 0.0
+var _energy_k := 1.0
 
 
 func _ready() -> void:
 	for i in POOL_SIZE:
 		var l := OmniLight3D.new()
 		l.light_color = Art.SODIUM
-		l.light_energy = 3.4
+		l.light_energy = 3.4 * _energy_k
 		l.omni_range = 28.0
 		l.omni_attenuation = 1.2
 		l.shadow_enabled = false
@@ -50,3 +51,10 @@ func _process(delta: float) -> void:
 			_lights[i].visible = true
 		else:
 			_lights[i].visible = false
+
+
+## Dimmer lamps at dusk and dawn (the sun does the work).
+func set_energy(k: float) -> void:
+	_energy_k = k
+	for l in _lights:
+		l.light_energy = 3.4 * k

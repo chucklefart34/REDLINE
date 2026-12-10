@@ -19,7 +19,8 @@ const STOCK_SAG := 0.10
 ## Measured: Godot's raycast suspension settles ~1.8x deeper than stiffness*compression*mass predicts.
 const STIFF_CAL := 1.8
 const THERMAL_MASS_KJ := 30.0
-const AMBIENT_C := 25.0
+## Air temperature for this session (time of day sets it; see Atmosphere).
+var ambient_c := 22.0
 const OVERHEAT_C := 112.0
 const STEERING_RATIO := 15.0     # wheel degrees per road-wheel degree
 const BRAKE_HEAT_KJ_PER_K := 5.0    # rotor/pad friction surfaces heat first
@@ -62,6 +63,7 @@ var damage_enabled := false
 var overheat_crit_s := 0.0
 var body: CarBody
 var headlight: SpotLight3D
+var fx: CarFx
 
 var _wheels: Array[VehicleWheel3D] = []
 var _driven: Array[VehicleWheel3D] = []
@@ -76,6 +78,17 @@ var _impact_cooldown := 0.0
 var _fail_rng := RandomNumberGenerator.new()
 var _arb := Vector2(16000.0, 8000.0)   # N/m per axle
 var _grind_t := 0.0
+# Alignment, cached at setup (see Alignment for what each does)
+var _cam := Vector2(-0.8, -0.5)
+var _caster := 5.0
+var _toe := Vector2(0.0, 1.0)
+var _turn_in := 1.0
+var _centring := 1.0
+var _scrub_n := 0.0
+var _wheel_vis: Array[Node3D] = []
+var _calipers: Array[Node3D] = []
+var _wheel_vis_y: Array[float] = []
+var _wheel_angles: Array[Vector2] = []
 
 
 func setup(s: VehicleSpec) -> void:
@@ -93,7 +106,16 @@ func setup(s: VehicleSpec) -> void:
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.05
 	can_sleep = false
+	ambient_c = Atmosphere.ambient_for(Atmosphere.current)
+	tyre_c = Vector2(ambient_c + 20.0, ambient_c + 20.0)   # warmed a little on the way to the grid
 	_arb = Vector2(s.build.stat("sway_bars", "front", 16.0), s.build.stat("sway_bars", "rear", 8.0)) * 1000.0
+	var b := s.build
+	_cam = Vector2(Alignment.value(b, "camber_f"), Alignment.value(b, "camber_r"))
+	_caster = Alignment.value(b, "caster")
+	_toe = Vector2(Alignment.value(b, "toe_f"), Alignment.value(b, "toe_r"))
+	_turn_in = Alignment.turn_in(b)
+	_centring = Alignment.centring(b)
+	_scrub_n = Alignment.scrub_drag(b, s.mass_kg)
 	pt.setup(s.engine, s.drivetrain)
 	gear = pt.gear
 
@@ -115,6 +137,7 @@ func setup(s: VehicleSpec) -> void:
 
 	body = CarVisual.build(s)
 	add_child(body)
+	body.apply_damage(s.build.dents)
 	_fail_rng.randomize()
 
 	var track_f := float(d.get("track_front", 1.42)) / 2.0 + s.track_delta_m
@@ -144,6 +167,12 @@ func setup(s: VehicleSpec) -> void:
 		var wv := CarVisual.build_wheel(s, i % 2 == 0)
 		wv.position.y = 0.012 + 0.45 * sag
 		w.add_child(wv)
+		var cal := CarVisual.split_caliper(wv)
+		w.add_child(cal)
+		_calipers.append(cal)
+		_wheel_vis.append(wv)
+		_wheel_vis_y.append(wv.position.y)
+		_wheel_angles.append(Alignment.wheel_angles(b, front, i % 2 == 0, s.wheel_diameter_in))
 		add_child(w)
 		_wheels.append(w)
 		_rest_len.append(w.wheel_rest_length)
@@ -154,6 +183,7 @@ func setup(s: VehicleSpec) -> void:
 			_front.append(w)
 		else:
 			_rear.append(w)
+	fx = CarFx.attach(self, _wheels)
 
 
 # --- Input ----------------------------------------------------------------------------------
@@ -210,13 +240,15 @@ func _physics_process(delta: float) -> void:
 		steer = clampf(deg_to_rad(GameInput.wheel_angle_deg() / STEERING_RATIO), -_max_steer, _max_steer)
 	else:
 		var max_angle := lerpf(_max_steer, _max_steer * 0.3, speed_factor)
-		var target := float(inp["steer"]) * max_angle
+		var target := float(inp["steer"]) * max_angle * _turn_in
 		# Countersteer help for pads/keys: when the rear steps out, bias the wheels into the slide.
 		if stability_assist and absf(speed_ms) > 8.0:
 			var vel_local := global_transform.basis.inverse() * linear_velocity
 			var slip_angle := atan2(vel_local.x, absf(vel_local.z))
 			target += clampf(slip_angle * 0.6, -0.25, 0.25)
 		var rate := 2.4 + 2.6 * (1.0 - speed_factor)
+		if absf(target) < absf(steer):
+			rate *= _centring      # caster pulls the wheel back to centre
 		steer = move_toward(steer, clampf(target, -_max_steer, _max_steer), delta * rate)
 	steering = steer
 
@@ -269,6 +301,14 @@ func _physics_process(delta: float) -> void:
 	var split := _diff_split(wheel_force)
 	var grip_f := _tyre_grip(tyre_c.x)
 	var grip_r := _tyre_grip(tyre_c.y)
+	# Alignment: blend camber's cornering gain against its braking/traction loss by what the
+	# tyres are doing right now (lateral g from yaw rate vs. pedal demand).
+	var lat_g := absf(angular_velocity.y * speed_ms) / 9.81
+	var lon_d := maxf(brk_in, throttle * 0.6)
+	var cornering := clampf(lat_g / (lat_g + lon_d + 0.05), 0.0, 1.0) if lat_g + lon_d > 0.05 else 0.5
+	var steer_frac := absf(steer) / maxf(0.01, _max_steer)
+	grip_f *= _align_grip(_cam.x - (_caster - 3.0) * 0.25 * steer_frac, _toe.x, cornering)
+	grip_r *= _align_grip(_cam.y, _toe.y, cornering)
 	for i in _wheels.size():
 		var w := _wheels[i]
 		var share := spec.brake_bias_front if w.use_as_steering else (1.0 - spec.brake_bias_front)
@@ -287,8 +327,11 @@ func _physics_process(delta: float) -> void:
 		w.wheel_friction_slip = _base_slip[i] * g * (0.5 if handbrake and _rear.has(w) else 1.0)
 
 	_apply_anti_roll()
+	# Rear toe relative to stock (1 mm in): more toe-in damps yaw, toe-out lets the tail wander.
+	if absf(speed_ms) > 5.0:
+		apply_torque(-global_transform.basis.y * angular_velocity.dot(global_transform.basis.y) * spec.mass_kg * 0.4 * (_toe.y - 1.0))
 	var v := linear_velocity
-	var drag := 0.5 * 1.225 * spec.drag_cda * v.length_squared() + 0.013 * spec.mass_kg * 9.81 * clampf(v.length(), 0.0, 1.0)
+	var drag := 0.5 * 1.225 * spec.drag_cda * v.length_squared() + (0.013 * spec.mass_kg * 9.81 + _scrub_n) * clampf(v.length(), 0.0, 1.0)
 	if v.length() > 0.1:
 		apply_central_force(-v.normalized() * drag)
 	_track_trip(delta)
@@ -322,6 +365,24 @@ func _apply_anti_roll() -> void:
 		apply_force(-up * f, global_transform.basis * r.position)
 
 
+func _align_grip(camber: float, toe: float, cornering: float) -> float:
+	return lerpf(Alignment.long_mult(camber), Alignment.lateral_mult(camber), cornering) * (1.0 - 0.004 * absf(toe))
+
+
+## Wheel visuals sit on the spinning VehicleWheel3D, so camber/toe (and the ride-height offset)
+## are applied in the un-spun frame each frame: child = R^-1 * (tilt, offset) * R.
+func _process(_delta: float) -> void:
+	for i in _wheel_vis.size():
+		var w := _wheels[i]
+		var r := Basis(Vector3.UP, w.steering).inverse() * w.transform.basis.orthonormalized()
+		var a := _wheel_angles[i]
+		var tilt := Basis(Vector3.UP, a.y) * Basis(Vector3.BACK, a.x)
+		var ri := r.inverse()
+		var off := ri * Vector3(0, _wheel_vis_y[i], 0)
+		_wheel_vis[i].transform = Transform3D(ri * tilt * r, off)
+		_calipers[i].transform = Transform3D(ri * tilt, off)      # caliper doesn't spin
+
+
 ## Grip multiplier from tyre temperature relative to the compound's working window.
 func _tyre_grip(temp: float) -> float:
 	var opt := spec.build.stat("tires", "temp_opt", 70.0)
@@ -342,13 +403,13 @@ func _update_tyres(delta: float) -> void:
 	var cool := (1.0 + sp / 15.0) * 0.012
 	var heat_f := sp * 0.03 + slide_f * 8.0 + brake_input * sp * 0.04
 	var heat_r := sp * 0.03 + slide_r * 8.0 + spin * 6.0
-	tyre_c.x += (heat_f - (tyre_c.x - AMBIENT_C) * cool) * delta
-	tyre_c.y += (heat_r - (tyre_c.y - AMBIENT_C) * cool) * delta
+	tyre_c.x += (heat_f - (tyre_c.x - ambient_c) * cool) * delta
+	tyre_c.y += (heat_r - (tyre_c.y - ambient_c) * cool) * delta
 
 
 func _update_brakes(delta: float) -> void:
 	var power := spec.brake_force_n * brake_input * absf(speed_ms) / 1000.0   # kW
-	brake_c += (power / BRAKE_HEAT_KJ_PER_K - (brake_c - AMBIENT_C) * 0.03 * (0.3 + absf(speed_ms) / 30.0)) * delta
+	brake_c += (power / BRAKE_HEAT_KJ_PER_K - (brake_c - ambient_c) * 0.03 * (0.3 + absf(speed_ms) / 30.0)) * delta
 	var fade_c := spec.build.stat("brake_pads", "fade_c", 380.0)
 	brake_fade = 0.45 * clampf((brake_c - fade_c) / 250.0, 0.0, 1.0)
 
@@ -382,9 +443,9 @@ func _update_thermal(delta: float) -> void:
 	var heat_in := power_kw * eng.heat_factor + 2.5
 	var airflow := clampf(0.35 + absf(speed_ms) / 25.0, 0.35, 1.3)
 	var thermostat := lerpf(0.06, 1.0, smoothstep(80.0, 92.0, coolant_c))
-	var cooling := eng.cooling_kw * airflow * thermostat * (coolant_c - AMBIENT_C) / 70.0
+	var cooling := eng.cooling_kw * airflow * thermostat * (coolant_c - ambient_c) / 70.0
 	coolant_c += (heat_in - cooling) / THERMAL_MASS_KJ * delta
-	coolant_c = clampf(coolant_c, AMBIENT_C, 135.0)
+	coolant_c = clampf(coolant_c, ambient_c, 135.0)
 	overheating = coolant_c > OVERHEAT_C
 
 
@@ -497,6 +558,13 @@ func add_headlights() -> void:
 	headlight.rotation = Vector3(-0.08, PI, 0)
 	add_child(headlight)
 	body.set_headlights(true)
+	update_headlight()
+
+
+## Broken lamps throw less light.
+func update_headlight() -> void:
+	if headlight != null:
+		headlight.light_energy = 3.0 * float(body.headlights_working())
 
 
 func reset_to(t: Transform3D) -> void:

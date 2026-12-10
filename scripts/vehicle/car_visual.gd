@@ -76,9 +76,13 @@ static func build_wheel(s: VehicleSpec, left_side: bool) -> Node3D:
 	_cyl(root, 0.045, 0.03, Vector3(sx + out_sign * 0.01, 0, 0), rot, _mat("cap", Color(0.75, 0.75, 0.77), 0.9, 0.2), 16)
 	# Brake rotor + caliper behind the face.
 	var rotor_r := s.build.stat("rotors", "diameter_mm", 242.0) / 2000.0
-	_cyl(root, rotor_r, 0.022, Vector3(-out_sign * 0.03, 0, 0), rot, _mat("rotor", Color(0.35, 0.35, 0.36), 0.8, 0.45), 24)
+	var rotor := _cyl(root, rotor_r, 0.022, Vector3(-out_sign * 0.03, 0, 0), rot, _mat("rotor", Color(0.35, 0.35, 0.36), 0.8, 0.45), 24)
+	rotor.name = "Rotor"
+	var hat := _cyl(rotor, rotor_r * 0.45, 0.05, Vector3(0, -out_sign * 0.02, 0), Vector3.ZERO, _mat("rotor_hat", Color(0.25, 0.25, 0.26), 0.7, 0.5), 18)
+	hat.name = "Hat"
 	var big_brake := rotor_r > 0.14
 	var caliper := MeshInstance3D.new()
+	caliper.name = "Caliper"
 	caliper.mesh = Art.box_mesh(Vector3(0.06, 0.12 if big_brake else 0.09, 0.08))
 	caliper.material_override = _mat("caliper_big" if big_brake else "caliper", Color(0.75, 0.1, 0.06) if big_brake else Color(0.2, 0.2, 0.2), 0.3, 0.4)
 	caliper.position = Vector3(-out_sign * 0.03, rotor_r * 0.75, -rotor_r * 0.35)
@@ -86,7 +90,7 @@ static func build_wheel(s: VehicleSpec, left_side: bool) -> Node3D:
 	return root
 
 
-static func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, rot: Vector3, m: Material, segs: int) -> void:
+static func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, rot: Vector3, m: Material, segs: int) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = r
@@ -99,6 +103,7 @@ static func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, rot: Vector3,
 	mi.position = pos
 	mi.rotation = rot
 	parent.add_child(mi)
+	return mi
 
 
 static func _mat(key: String, c: Color, metal: float, rough: float) -> StandardMaterial3D:
@@ -110,3 +115,23 @@ static func _mat(key: String, c: Color, metal: float, rough: float) -> StandardM
 	m.roughness = rough
 	_mat_cache[key] = m
 	return m
+
+
+## Pulls the caliper out of a wheel visual so it can sit still while the wheel spins (or stay on
+## the hub when the wheel is taken off). Returns a holder node at the same place as the wheel.
+static func split_caliper(wheel_root: Node3D) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "BrakeStatic"
+	var cal := wheel_root.get_node_or_null("Caliper")
+	if cal != null:
+		wheel_root.remove_child(cal)
+		holder.add_child(cal)
+	return holder
+
+
+## Same for the rotor (garage wheel-off view): the disc stays on the hub.
+static func split_rotor(wheel_root: Node3D, holder: Node3D) -> void:
+	var r := wheel_root.get_node_or_null("Rotor")
+	if r != null:
+		wheel_root.remove_child(r)
+		holder.add_child(r)

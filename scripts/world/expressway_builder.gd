@@ -21,6 +21,7 @@ var dists := PackedFloat32Array()
 var total_length := 0.0
 var lamp_heads: Array[Vector3] = []
 var light_pool: LampLightPool
+var atmosphere: Atmosphere
 var rng := RandomNumberGenerator.new()
 
 
@@ -31,7 +32,8 @@ func build(pts: PackedVector3Array, is_closed: bool, opts: Dictionary = {}) -> v
 	half_deck = road_width * 0.5 + SHOULDER
 	rng.seed = int(opts.get("seed", 7))
 	_frames()
-	add_child(Art.night_environment())
+	atmosphere = Atmosphere.create(Atmosphere.current)
+	add_child(atmosphere)
 	_deck()
 	_walls_and_fence()
 	_lamps(String(opts.get("lamps", "both")))
@@ -47,6 +49,8 @@ func build(pts: PackedVector3Array, is_closed: bool, opts: Dictionary = {}) -> v
 	light_pool = LampLightPool.new()
 	light_pool.lamps = lamp_heads
 	add_child(light_pool)
+	atmosphere.pool = light_pool
+	atmosphere.apply(atmosphere.time)
 
 
 func point_count() -> int:

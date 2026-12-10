@@ -16,6 +16,9 @@ var tune: Dictionary = {}
 var body_condition := 1.0
 var paint := Color(0.86, 0.85, 0.8)
 var mileage_km := 0.0
+## Where the body has been hit, 0..1 per zone. Drives the dents, hanging bumpers and broken lights
+## you see on the car. Reset by a body repair.
+var dents := {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
 
 
 static func create_stock(id: String) -> VehicleBuild:
@@ -49,6 +52,10 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 		b.tune = t
 	b.body_condition = clampf(float(d.get("body", 1.0)), 0.0, 1.0)
 	b.mileage_km = float(d.get("mileage_km", 0.0))
+	var dd: Variant = d.get("dents", {})
+	if dd is Dictionary:
+		for k: String in b.dents.keys():
+			b.dents[k] = clampf(float((dd as Dictionary).get(k, 0.0)), 0.0, 1.0)
 	var pc: Variant = d.get("paint", [])
 	if pc is Array and (pc as Array).size() >= 3:
 		b.paint = Color(float(pc[0]), float(pc[1]), float(pc[2]))
@@ -57,11 +64,20 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 
 func to_dict() -> Dictionary:
 	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true), "tune": tune.duplicate(true),
-		"body": body_condition, "mileage_km": mileage_km, "paint": [paint.r, paint.g, paint.b]}
+		"body": body_condition, "mileage_km": mileage_km, "dents": dents.duplicate(), "paint": [paint.r, paint.g, paint.b]}
 
 
 func display_name() -> String:
 	return "%s (%d)" % [String(def.get("name", vehicle_id)), int(def.get("year", 0))]
+
+
+func add_dent(zone: String, amount: float) -> void:
+	dents[zone] = clampf(float(dents.get(zone, 0.0)) + amount, 0.0, 1.0)
+
+
+func clear_dents() -> void:
+	for k: String in dents.keys():
+		dents[k] = 0.0
 
 
 func tune_value(key: String, default_value: float) -> float:

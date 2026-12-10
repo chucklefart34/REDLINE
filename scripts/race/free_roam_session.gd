@@ -16,6 +16,7 @@ var _view_cam: ChaseCamera
 
 func start_free_roam(b: VehicleBuild, foot: bool = false) -> void:
 	setup_session(b)
+	Atmosphere.current = String(SaveManager.setting("free_roam_time", "night"))
 	map = PortMap.new()
 	add_child(map)
 	map.populate_dealer(GameState.dealer_stock())
@@ -124,8 +125,8 @@ func view_offer(index: int) -> void:
 		_view_cam.orbit_dist = 6.0
 		_view_cam.orbit_pitch = 0.22
 		_view_cam.auto_orbit = true
-		_view_cam.h_offset = 0.0 if UIManager.is_portrait else 1.6
-		_view_cam.v_offset = -1.0 if UIManager.is_portrait else 0.0
+		_view_cam.frame_h = 0.0 if UIManager.is_portrait else 1.6
+		_view_cam.frame_v = -1.0 if UIManager.is_portrait else 0.0
 
 
 func close_shop() -> void:
@@ -166,4 +167,23 @@ func buy(location: String, offer: Dictionary) -> String:
 
 
 func pause_options() -> Array:
-	return [["Resume", close_pause], ["Back to garage", func() -> void: finish_session({"free_roam": true})]]
+	var nxt := _next_time()
+	return [["Resume", close_pause], ["Time of day: %s → %s" % [Atmosphere.LABELS[map.atmosphere.time], Atmosphere.LABELS[nxt]], _cycle_time],
+		["Back to garage", func() -> void: finish_session({"free_roam": true})]]
+
+
+func _next_time() -> String:
+	var i := Atmosphere.TIMES.find(map.atmosphere.time)
+	return Atmosphere.TIMES[(i + 1) % Atmosphere.TIMES.size()]
+
+
+## Changes the time live: sky, sun, lamps and windows all update in place. Air temperature
+## follows (the tyres and radiator feel it from here on).
+func _cycle_time() -> void:
+	var t := _next_time()
+	map.atmosphere.apply(t)
+	Atmosphere.current = t
+	SaveManager.set_setting("free_roam_time", t)
+	if car != null:
+		car.ambient_c = Atmosphere.ambient_for(t)
+	close_pause()

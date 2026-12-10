@@ -21,6 +21,16 @@ var bay_info := {}              # bay dimensions for EngineBay
 var _popups: Array[Node3D] = []
 var _trim: StandardMaterial3D
 var _chrome: StandardMaterial3D
+## Damage: meshes that can be dented (original arrays kept so damage is re-applied from clean),
+## the bumpers on hinge pivots so they can sag and fall, and the lamp lenses so they can break.
+var _dentables: Array = []
+var bumper_f: Node3D
+var bumper_r: Node3D
+var _box_parent: Node3D = null
+var _lamps := {"head_l": [], "head_r": [], "tail_l": [], "tail_r": []}
+var broken := {"head_l": false, "head_r": false, "tail_l": false, "tail_r": false}
+var bumper_state := {"front": 0, "rear": 0}     # 0 fitted, 1 hanging, 2 gone
+var _broken_mat: StandardMaterial3D
 
 
 static func create(def: Dictionary, color: Color, stock_tire_r: float = 0.29) -> CarBody:
@@ -224,13 +234,20 @@ func _build() -> void:
 	# Vector3.FORWARD is -Z (the tail); Vector3.BACK is +Z (the nose).
 	_cap(body_kit, grid[0], Vector3.FORWARD)
 	_cap(body_kit, grid[grid.size() - 1], Vector3.BACK)
-	add_child(body_kit.instance(paint_mat, true))
+	var shell := body_kit.instance(paint_mat, true)
+	shell.name = "Shell"
+	add_child(shell)
+	_register_dentable(shell, Vector3.ZERO)
 	hood_pivot = Node3D.new()
 	hood_pivot.name = "HoodPivot"
 	hood_pivot.position = hinge
 	add_child(hood_pivot)
-	hood_pivot.add_child(hood_kit.instance(paint_mat, true))
-	hood_pivot.add_child(hood_in.instance(bay_mat, false))
+	var hood_top := hood_kit.instance(paint_mat, true)
+	hood_pivot.add_child(hood_top)
+	_register_dentable(hood_top, hinge)
+	var hood_under := hood_in.instance(bay_mat, false)
+	hood_pivot.add_child(hood_under)
+	_register_dentable(hood_under, hinge)
 
 	# Engine bay tub (only visible with the hood open).
 	var bay_front := L - 0.2
@@ -240,9 +257,11 @@ func _build() -> void:
 	var bay_z := (bay_front + cowl) * 0.5
 	_box(Vector3(bay_w * 2.0, 0.04, bay_len), Vector3(0, 0.27, bay_z), bay_mat)
 	_box(Vector3(bay_w * 2.0, _top(cowl) - 0.27, 0.04), Vector3(0, (_top(cowl) + 0.27) * 0.5, cowl + 0.02), bay_mat)
+	# Inner fender lips only: below them is the wheel well (the strut and hub live there, see
+	# CornerAssembly), so the wall must not hide the running gear when a wheel is off.
 	for s in [-1.0, 1.0]:
 		var sx: float = s
-		_box(Vector3(0.03, _top(cowl) - 0.3, bay_len), Vector3(sx * bay_w, (_top(cowl) + 0.3) * 0.5 - 0.02, bay_z), bay_mat)
+		_box(Vector3(0.03, 0.16, bay_len), Vector3(sx * bay_w, _top(cowl) - 0.1, bay_z), bay_mat)
 	_box(Vector3(bay_w * 2.0, 0.12, 0.05), Vector3(0, _top(bay_front) - 0.08, bay_front + 0.02), bay_mat)
 
 	_greenhouse(glass, style)
@@ -346,11 +365,17 @@ func _details(style: String) -> void:
 	var front_w := _hw(L - 0.05) * 2.0
 	var rear_w := _hw(-L + 0.05) * 2.0
 
-	# Front: bumper, intake, plate, grille, lights
+	# Front: bumper (on a hinge at its left end so it can hang), intake, plate, grille, lights
+	bumper_f = Node3D.new()
+	bumper_f.name = "BumperFront"
+	bumper_f.position = Vector3(front_w * 0.5 + 0.02, 0.42, L + 0.02)
+	add_child(bumper_f)
+	_box_parent = bumper_f
 	_box(Vector3(front_w + 0.04, 0.2, 0.14), Vector3(0, 0.33, L + 0.02), dark_paint)
 	_box(Vector3(front_w + 0.05, 0.05, 0.15), Vector3(0, 0.4, L + 0.025), _trim)
 	_box(Vector3(front_w * 0.55, 0.07, 0.05), Vector3(0, 0.29, L + 0.08), _trim)
 	_box(Vector3(0.36, 0.11, 0.02), Vector3(0, 0.33, L + 0.1), plate)
+	_box_parent = null
 	var grille_h := clampf(nose - 0.5, 0.06, 0.14)
 	var gw := front_w * (0.3 if lights == "quad" else 0.38)
 	_box(Vector3(gw, grille_h, 0.03), Vector3(0, nose - 0.06 - grille_h * 0.5, L - 0.005), _trim)
@@ -373,32 +398,45 @@ func _details(style: String) -> void:
 			lens.material_override = head_mat
 			lens.position = Vector3(0, -0.05, 0.25)
 			pod.add_child(lens)
+			_lamps["head_l" if sx > 0.0 else "head_r"].append(lens)
 			_popups.append(pod)
 			_box(Vector3(0.44, 0.045, 0.04), Vector3(sx * W * 0.58, nose - 0.08, L + 0.005), amber)
 		elif lights == "quad":
 			for k in 2:
 				var lx := sx * (W * 0.45 + k * W * 0.2)
 				_box(Vector3(0.17, 0.12, 0.04), Vector3(lx, nose - 0.09, L - 0.01), _trim)
-				_box(Vector3(0.14, 0.09, 0.02), Vector3(lx, nose - 0.09, L + 0.012), head_mat)
+				_lamps["head_l" if sx > 0.0 else "head_r"].append(_box(Vector3(0.14, 0.09, 0.02), Vector3(lx, nose - 0.09, L + 0.012), head_mat))
+			_box_parent = bumper_f
 			_box(Vector3(0.12, 0.05, 0.02), Vector3(sx * W * 0.8, 0.42, L + 0.09), amber)
+			_box_parent = null
 		else:
 			_box(Vector3(0.46, 0.1, 0.05), Vector3(sx * W * 0.58, nose - 0.08, L - 0.01), _trim)
-			_box(Vector3(0.42, 0.065, 0.02), Vector3(sx * W * 0.58, nose - 0.08, L + 0.018), head_mat)
+			_lamps["head_l" if sx > 0.0 else "head_r"].append(_box(Vector3(0.42, 0.065, 0.02), Vector3(sx * W * 0.58, nose - 0.08, L + 0.018), head_mat))
+			_box_parent = bumper_f
 			_box(Vector3(0.14, 0.05, 0.02), Vector3(sx * W * 0.82, 0.42, L + 0.09), amber)
+			_box_parent = null
 		if style == "fastback" or style == "sedan":
+			_box_parent = bumper_f
 			_box(Vector3(0.13, 0.06, 0.02), Vector3(sx * W * 0.55, 0.3, L + 0.095), Art.emissive("fog", Color(1.0, 0.95, 0.8), 1.2))
+			_box_parent = null
 
-	# Rear: bumper, lights, plate, exhaust
+	# Rear: bumper (hinged at its right end), lights, plate, exhaust
+	bumper_r = Node3D.new()
+	bumper_r.name = "BumperRear"
+	bumper_r.position = Vector3(-(rear_w * 0.5 + 0.02), 0.46, -L - 0.02)
+	add_child(bumper_r)
+	_box_parent = bumper_r
 	_box(Vector3(rear_w + 0.04, 0.22, 0.14), Vector3(0, 0.36, -L - 0.02), dark_paint)
 	_box(Vector3(rear_w + 0.05, 0.05, 0.15), Vector3(0, 0.44, -L - 0.025), _trim)
+	_box_parent = null
 	var tl_y := tail - 0.1
 	if String(P("taillights", "bar")) == "split":
 		for s in [-1.0, 1.0]:
-			_box(Vector3(0.22, 0.24, 0.04), Vector3(float(s) * rear_w * 0.42, tl_y - 0.05, -L - 0.005), tail_mat)
+			_lamps["tail_l" if float(s) > 0.0 else "tail_r"].append(_box(Vector3(0.22, 0.24, 0.04), Vector3(float(s) * rear_w * 0.42, tl_y - 0.05, -L - 0.005), tail_mat))
 		_box(Vector3(0.36, 0.13, 0.02), Vector3(0, tl_y - 0.12, -L - 0.005), plate)
 	else:
 		for s in [-1.0, 1.0]:
-			_box(Vector3(rear_w * 0.36, 0.14, 0.04), Vector3(float(s) * rear_w * 0.29, tl_y, -L - 0.005), tail_mat)
+			_lamps["tail_l" if float(s) > 0.0 else "tail_r"].append(_box(Vector3(rear_w * 0.36, 0.14, 0.04), Vector3(float(s) * rear_w * 0.29, tl_y, -L - 0.005), tail_mat))
 		_box(Vector3(rear_w * 0.22, 0.11, 0.03), Vector3(0, tl_y, -L - 0.004), Art.mat("tail_garnish", Color(0.22, 0.03, 0.03), 0.3, 0.25))
 		_box(Vector3(0.36, 0.15, 0.02), Vector3(0, tl_y - 0.2, -L - 0.005), plate)
 	for k in (1 if style == "hatch" else 2):
@@ -459,7 +497,7 @@ func _details(style: String) -> void:
 	var under := Art.mat("underbody", Color(0.015, 0.015, 0.015), 0.0, 1.0)
 	var rear_end := -L * 0.9
 	_box(Vector3(W * 1.75, 0.4, cowl - rear_end), Vector3(0, 0.35, (cowl + rear_end) * 0.5), under)
-	_box(Vector3(W * 1.75, 0.12, L - cowl), Vector3(0, 0.2, (L + cowl) * 0.5), under)
+	_box(Vector3(W * 1.1, 0.12, L - cowl), Vector3(0, 0.2, (L + cowl) * 0.5), under)
 
 
 func _cap(kit: MeshKit, ring: Array, n: Vector3) -> void:
@@ -477,6 +515,184 @@ func _box(size: Vector3, pos: Vector3, m: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Art.box_mesh(size)
 	mi.material_override = m
-	mi.position = pos
-	add_child(mi)
+	if _box_parent != null:
+		mi.position = pos - _box_parent.position
+		_box_parent.add_child(mi)
+	else:
+		mi.position = pos
+		add_child(mi)
 	return mi
+
+
+# --- Damage ---------------------------------------------------------------------------------
+
+func _register_dentable(mi: MeshInstance3D, offset: Vector3) -> void:
+	var arr := mi.mesh.surface_get_arrays(0)
+	_dentables.append({"mi": mi, "off": offset, "v": arr[Mesh.ARRAY_VERTEX], "n": arr[Mesh.ARRAY_NORMAL], "uv": arr[Mesh.ARRAY_TEX_UV]})
+
+
+## Crinkle pattern so dents are uneven creases rather than smooth scoops.
+static func _crinkle(p: Vector3) -> float:
+	return 0.72 + 0.28 * sin(p.x * 6.0 + p.y * 4.0) * sin(p.y * 7.0 + p.z * 3.1 + 0.4)
+
+
+## How far the panel at body-space point p is pushed in for the given zone damage (0..1 each).
+func dent_offset(p: Vector3, d: Dictionary) -> Vector3:
+	var L := _L()
+	var out := Vector3.ZERO
+	var c := _crinkle(p)
+	var f := float(d.get("front", 0.0))
+	if f > 0.0:
+		var w := smoothstep(L - 0.25 - 0.8 * f, L + 0.05, p.z)
+		out.z -= w * f * 0.2 * c
+		out.y += w * f * 0.025 * sin(p.x * 5.0 + 0.7)                # hood and wings buckle
+		out.x -= w * f * 0.03 * signf(p.x) * c
+	var r := float(d.get("rear", 0.0))
+	if r > 0.0:
+		var w := smoothstep(-L + 0.25 + 0.8 * r, -L - 0.05, p.z)
+		out.z += w * r * 0.18 * c
+		out.y += w * r * 0.04 * sin(p.x * 7.0 + 2.1)
+	for side in ["left", "right"]:
+		var a := float(d.get(side, 0.0))
+		if a <= 0.0:
+			continue
+		var sgn := 1.0 if side == "left" else -1.0
+		var hw := _hw(p.z)
+		var w := smoothstep(hw * 0.45, hw, p.x * sgn)
+		# One door-sized dent, wider the harder the hits.
+		var z0 := 0.25 if side == "left" else -0.35
+		var sigma := 0.45 + 0.6 * a
+		w *= exp(-pow((p.z - z0) / sigma, 2.0))
+		w *= smoothstep(1.25, 0.6, p.y)          # roof stays mostly straight
+		out.x -= sgn * w * a * 0.14 * c
+	return out
+
+
+func apply_damage(d: Dictionary, live: bool = false) -> void:
+	for e: Dictionary in _dentables:
+		var mi: MeshInstance3D = e["mi"]
+		var ov: PackedVector3Array = e["v"]
+		var on: PackedVector3Array = e["n"]
+		var off: Vector3 = e["off"]
+		var nv := ov.duplicate()
+		var nn := on.duplicate()
+		var any := false
+		for i in ov.size():
+			var dp := dent_offset(ov[i] + off, d)
+			if dp.length_squared() > 1e-8:
+				nv[i] = ov[i] + dp
+				any = true
+		if any:
+			# Creased shading: bend each moved triangle's normals toward its new face normal.
+			for t in range(0, nv.size() - 2, 3):
+				var moved := (nv[t] - ov[t]).length() + (nv[t + 1] - ov[t + 1]).length() + (nv[t + 2] - ov[t + 2]).length()
+				if moved < 0.003:
+					continue
+				var fn := (nv[t + 1] - nv[t]).cross(nv[t + 2] - nv[t])
+				if fn.length_squared() < 1e-12:
+					continue
+				fn = fn.normalized()
+				if fn.dot(on[t]) < 0.0:
+					fn = -fn
+				var k := clampf(moved * 5.0, 0.0, 0.45)
+				for q in 3:
+					nn[t + q] = on[t + q].lerp(fn, k).normalized()
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = nv
+		arr[Mesh.ARRAY_NORMAL] = nn
+		arr[Mesh.ARRAY_TEX_UV] = e["uv"]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mi.mesh = m
+	_apply_bumper(bumper_f, "front", float(d.get("front", 0.0)), 1.0, live)
+	_apply_bumper(bumper_r, "rear", float(d.get("rear", 0.0)), -1.0, live)
+	var f := float(d.get("front", 0.0))
+	var r := float(d.get("rear", 0.0))
+	var lft := float(d.get("left", 0.0))
+	var rgt := float(d.get("right", 0.0))
+	# A front hit breaks the lamp on the more-damaged side first, both once it's heavy.
+	_break_lamp("head_l", f > 0.6 or (f > 0.3 and lft >= rgt) or lft > 0.75)
+	_break_lamp("head_r", f > 0.6 or (f > 0.3 and rgt > lft) or rgt > 0.75)
+	_break_lamp("tail_l", r > 0.6 or (r > 0.3 and lft >= rgt) or lft > 0.85)
+	_break_lamp("tail_r", r > 0.6 or (r > 0.3 and rgt > lft) or rgt > 0.85)
+
+
+func _apply_bumper(bumper: Node3D, key: String, amount: float, dir: float, live: bool) -> void:
+	if bumper == null:
+		return
+	var state := 0
+	if amount > 0.85:
+		state = 2
+	elif amount > 0.45:
+		state = 1
+	if state == 2:
+		if int(bumper_state[key]) != 2:
+			if live and bumper.is_inside_tree():
+				_drop_part(bumper)
+			else:
+				bumper.visible = false
+	elif state == 1:
+		bumper.visible = true
+		# Hinged at one end: the free end drops and swings out.
+		bumper.rotation = Vector3(0.05 * dir, 0.06 * dir, (0.12 + (amount - 0.45) * 0.55) * dir)
+	else:
+		bumper.visible = true
+		bumper.rotation = Vector3.ZERO
+	bumper_state[key] = state
+
+
+## Knocks a part off the moving car as a loose physics object that tumbles down the road.
+func _drop_part(part: Node3D) -> void:
+	var world := get_tree().current_scene
+	var centre := Vector3.ZERO
+	for ch in part.get_children():
+		centre += (ch as Node3D).position
+	centre /= maxf(1.0, float(part.get_child_count()))
+	var rb := RigidBody3D.new()
+	rb.name = "LooseBumper"
+	rb.mass = 8.0
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.4, 0.2, 0.15)
+	cs.shape = bs
+	cs.position = centre
+	rb.add_child(cs)
+	var gt := part.global_transform
+	world.add_child(rb)
+	rb.global_transform = gt
+	var car := get_parent() as RigidBody3D
+	if car != null:
+		rb.linear_velocity = car.linear_velocity * 0.7 + Vector3.UP * 1.5
+	rb.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4))
+	part.get_parent().remove_child(part)
+	rb.add_child(part)
+	part.transform = Transform3D.IDENTITY
+	get_tree().create_timer(20.0).timeout.connect(rb.queue_free)
+	if part == bumper_f:
+		bumper_f = null
+	elif part == bumper_r:
+		bumper_r = null
+
+
+func _break_lamp(key: String, is_broken: bool) -> void:
+	if _broken_mat == null:
+		_broken_mat = StandardMaterial3D.new()
+		_broken_mat.albedo_color = Color(0.1, 0.1, 0.1)
+		_broken_mat.roughness = 0.9
+	broken[key] = is_broken
+	for lamp: MeshInstance3D in _lamps[key]:
+		if not is_instance_valid(lamp):
+			continue
+		if is_broken:
+			lamp.material_override = _broken_mat
+			lamp.scale = Vector3(0.9, 0.6, 1.0)
+		else:
+			lamp.material_override = head_mat if key.begins_with("head") else tail_mat
+			lamp.scale = Vector3.ONE
+
+
+func headlights_working() -> int:
+	return int(not broken["head_l"]) + int(not broken["head_r"])

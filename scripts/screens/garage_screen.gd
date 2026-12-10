@@ -24,11 +24,20 @@ func build_content() -> void:
 	content.add_child(bar)
 	var views := HBoxContainer.new()
 	views.add_theme_constant_override("separation", 6)
-	for v: Array in [["Overview", _view_overview], ["Engine bay", _view_bay], ["Hood", _toggle_hood], ["Wear check", _toggle_wear]]:
+	var views2 := HBoxContainer.new()
+	views2.add_theme_constant_override("separation", 6)
+	var w := _world()
+	var lift_txt := "Lower lift" if w != null and w.lifted else "Raise lift"
+	var wheel_txt := "Wheel on" if w != null and w.wheel_off else "Wheel off"
+	var all_views: Array = [["Overview", _view_overview], ["Engine bay", _view_bay], ["Hood", _toggle_hood], ["Wear check", _toggle_wear],
+		[lift_txt, _toggle_lift], [wheel_txt, _toggle_wheel], ["Alignment", _view_alignment]]
+	for i in all_views.size():
+		var v: Array = all_views[i]
 		var vb := UITheme.button(String(v[0]), v[1], 44)
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		views.add_child(vb)
+		(views if i < 4 else views2).add_child(vb)
 	content.add_child(views)
+	content.add_child(views2)
 	match tab:
 		0:
 			_parts_tab()
@@ -238,8 +247,9 @@ func _tune_tab() -> void:
 		for i in dt.ratios.size():
 			_slider("Gear %d" % (i + 1), float(base[i]) * 0.8, float(base[i]) * 1.2, 0.01, dt.ratios[i], "%.2f", "gear:%d" % i,
 				"" if i > 0 else "Close gaps keep the engine in its powerband.")
+	_alignment_section(b)
 	if not any:
-		content.add_child(UITheme.label("Nothing to tune yet. A tunable ECU unlocks rev limit (and boost), an adjustable diff unlocks final drive, and a close-ratio gearbox unlocks gear ratios.", 17, Color(1, 1, 1, 0.65)))
+		content.add_child(UITheme.label("No engine or gearing tuning yet. A tunable ECU unlocks rev limit (and boost), an adjustable diff unlocks final drive, and a close-ratio gearbox unlocks gear ratios.", 17, Color(1, 1, 1, 0.65)))
 	else:
 		var dyno := DynoGraph.new()
 		dyno.custom_minimum_size = Vector2(0, 220)
@@ -250,6 +260,32 @@ func _tune_tab() -> void:
 			for g in range(1, dt.gear_count() + 1):
 				speeds.append("%d: %d" % [g, int(dt.speed_at(g, e.rev_limit, spec.tire_radius) * 3.6)])
 			content.add_child(UITheme.label("Top speed per gear (km/h)   " + "   ".join(speeds), 16, UITheme.MINT))
+
+
+func _alignment_section(b: VehicleBuild) -> void:
+	content.add_child(UITheme.label("WHEEL ALIGNMENT", 20, UITheme.MINT))
+	var hints := {"camber_f": "Negative = tyre tops lean in. ~-2.5 deg is the cornering sweet spot; more costs braking and wears the inside edge.",
+		"camber_r": "", "toe_f": "+ toe-in (stable) / - toe-out (quick turn-in, darty).",
+		"toe_r": "A little rear toe-in keeps the tail planted. Any toe scrubs and wears tyres.",
+		"caster": "More caster: stronger self-centring and more grip mid-corner."}
+	for key: String in Alignment.KEYS:
+		var r := Alignment.range_of(b, key)
+		if r.y > r.x:
+			_slider(String(Alignment.LABELS[key]), r.x, r.y, 0.1, Alignment.value(b, key), "%.1f", key, String(hints[key]))
+		else:
+			content.add_child(UITheme.label("%s: %.1f (fixed; camber plates make it adjustable)" % [Alignment.LABELS[key], Alignment.value(b, key)], 16, Color(1, 1, 1, 0.6)))
+	if not Alignment.has_plates(b):
+		content.add_child(UITheme.label("Stock eccentric bolts only allow ±0.5 deg of camber. Coilovers with camber plates unlock the full range.", 14, Color(1, 1, 1, 0.5)))
+	for n in Alignment.notes(b):
+		content.add_child(UITheme.label("• " + n, 15, UITheme.YELLOW))
+	content.add_child(UITheme.button("Reset alignment to stock", _reset_alignment, 40))
+
+
+func _reset_alignment() -> void:
+	for key: String in Alignment.KEYS:
+		GameState.build.tune.erase(key)
+	GameState.save()
+	rebuild()
 
 
 func _slider(label: String, lo: float, hi: float, step: float, value: float, fmt: String, key: String, hint: String) -> void:
@@ -392,6 +428,36 @@ func _toggle_wear() -> void:
 		if wear_on:
 			_world().focus_part("")
 		_world().show_wear(wear_on)
+
+
+func _toggle_lift() -> void:
+	var w := _world()
+	if w:
+		w.set_lift(not w.lifted)
+		rebuild()
+
+
+func _toggle_wheel() -> void:
+	var w := _world()
+	if w:
+		w.set_wheel_off(not w.wheel_off)
+		if not w.wheel_off:
+			w.focus_overview()
+		rebuild()
+
+
+## Front view, low, to see camber; jumps to the tune tab's alignment section.
+func _view_alignment() -> void:
+	var w := _world()
+	if w:
+		w.focus_overview()
+		w.cam.auto_orbit = false
+		w.cam.orbit_yaw = 0.0
+		w.cam.orbit_pitch = 0.04
+		w.cam.orbit_dist = 5.0
+	if tab != 3:
+		tab = 3
+		rebuild()
 
 
 func _show_part(slot: String) -> void:

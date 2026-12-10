@@ -925,9 +925,10 @@
     "rate_front": 59,
     "rate_rear": 49,
     "drop_mm": 60,
-    "travel_mm": 130
+    "travel_mm": 130,
+    "adjustable_camber": 1
    },
-   "info": "Very stiff, very low. Sharp on smooth tarmac, skittish over bumps, may rub."
+   "info": "Very stiff, very low, with camber plates: full camber and caster adjustment. Sharp on smooth tarmac, skittish over bumps, may rub."
   },
   {
    "id": "kestrel_dampers_oem",

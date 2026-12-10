@@ -29,15 +29,50 @@ func _ready() -> void:
 			for slot: String in GameState.build.installed.keys():
 				GameState.build.installed[slot]["condition"] = 1.0
 			GameState.build.body_condition = 1.0
+	if args.has("time"):
+		# Debug: --time=night|dusk|dawn
+		SaveManager.set_setting("free_roam_time", String(args["time"]))
 	if start == "race":
 		GameState.refresh_events()
-		goto("race", GameState.event_offers[1])
+		var ev: Dictionary = GameState.event_offers[1]
+		if args.has("time"):
+			ev["time"] = String(args["time"])
+		goto("race", ev)
 	else:
 		goto(start)
 	if args.has("bay") and world != null:
 		# Debug: open the hood on a part, e.g. --bay=head
 		await get_tree().create_timer(0.5).timeout
 		world.focus_part(String(args["bay"]))
+	if args.has("dents") and GameState.build != null:
+		# Debug: --dents=front,left  (heavy damage on those zones)
+		for z in String(args["dents"]).split(","):
+			GameState.build.dents[z] = 0.75
+		GameState.save()
+	if args.has("lift") and world != null:
+		# Debug: --lift=up|wheel|align|install:<slot>
+		await get_tree().create_timer(0.5).timeout
+		match String(args["lift"]):
+			"up":
+				world.set_lift(true)
+			"wheel":
+				world.set_wheel_off(true)
+			"align":
+				world._last_vehicle = ""
+				GameState.build.install("springs", "stancelab_coilover_springs")
+				GameState.build.set_tune("camber_f", -4.0)
+				GameState.build.set_tune("camber_r", -3.0)
+				GameState.save()
+				world.cam.auto_orbit = false
+				world.cam.orbit_yaw = 0.0
+				world.cam.orbit_pitch = 0.04
+				world.cam.orbit_dist = 5.0
+			var other:
+				if String(other).begins_with("install:"):
+					var slot := String(other).substr(8)
+					world._last_parts.erase(slot)
+					world._last_parts[slot] = "x"
+					GameState.save()
 	if args.has("teleport") and session is FreeRoamSession:
 		# Debug: --teleport=dealer|lot
 		var fr := session as FreeRoamSession

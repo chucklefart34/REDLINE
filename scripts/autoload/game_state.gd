@@ -216,6 +216,7 @@ func repair_body() -> bool:
 	if cost <= 0 or not spend(cost):
 		return false
 	build.body_condition = 1.0
+	build.clear_dents()
 	save()
 	return true
 

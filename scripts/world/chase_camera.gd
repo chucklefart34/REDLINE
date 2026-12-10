@@ -7,6 +7,10 @@ enum Mode { CHASE, FAR, BUMPER, ORBIT }
 var target: Node3D
 var mode := Mode.CHASE
 var orbit_yaw := 0.6
+## Screen-space framing for orbit mode (keeps the car beside UI panels); scaled by orbit distance
+## so close-ups stay framed the same way.
+var frame_h := 0.0
+var frame_v := 0.0
 var orbit_pitch := 0.18
 var orbit_dist := 5.6
 var auto_orbit := true
@@ -61,3 +65,5 @@ func _physics_process(delta: float) -> void:
 			global_position = t.origin + off + Vector3.UP * 0.5
 			look_at(t.origin + Vector3.UP * 0.55, Vector3.UP)
 			fov = 48.0
+			h_offset = frame_h * orbit_dist / 6.2
+			v_offset = frame_v * orbit_dist / 6.2

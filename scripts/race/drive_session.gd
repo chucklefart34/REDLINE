@@ -134,6 +134,8 @@ func _on_impact(energy: float, local_dir: Vector3) -> void:
 	var line := DamageModel.impact(build, energy, local_dir)
 	if line == "":
 		return
+	car.body.apply_damage(build.dents, true)
+	car.update_headlight()
 	impacts.append(line)
 	hud.show_message(line, 3.0)
 	if DamageModel.is_totaled(build) and not car.engine_dead:

@@ -25,16 +25,27 @@ Sideloadly or similar.
    at the used lot.
 2. **Garage** (its own screen): open the hood and see every part in a detailed engine bay. Worn
    parts look corroded, upgrades look different, and the ◉ button flies the camera to a part (internals
-   show in x-ray). Repair, buy and fit upgrades with before/after numbers, store and sell old parts,
-   tune boost, rev limit, final drive and gear ratios, and read the mechanic's inspection.
-3. **Race**: pick one of three events (easy / even / stretch). Each one has its own **randomly
-   generated night expressway**, a countdown, AI rivals, laps or a point-to-point sprint.
-4. **Consequences**: crashes damage the body and whatever's in that corner of the car. Worn timing
-   belts snap, unmanaged boost detonates, overheating blows head gaskets, too much torque breaks
-   rods. Every race wears tyres, brakes and the engine. The mechanic's report explains it all.
-5. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
+   show in x-ray). Put the car on the **scissor lift** and take a **wheel off** to see the spring,
+   damper, disc and caliper. New parts drop into place with a fit animation. Repair, buy and fit
+   upgrades with before/after numbers, store and sell old parts, and read the mechanic's inspection.
+3. **Tune**: boost, rev limit, final drive and gear ratios (with the right parts), plus **wheel
+   alignment**: camber, toe and caster. Camber visibly tilts the wheels; about -2.5° is the
+   cornering sweet spot, and more costs braking grip and eats the inside edges of the tyres. Lowering
+   pulls camber in by itself; stock bolts only adjust ±0.5°, and coilovers with camber plates unlock
+   the full range.
+4. **Race**: pick one of three events (easy / even / stretch). Each one has its own **randomly
+   generated expressway** at **night, dusk or dawn** (dawn is cold: tyres take longer to come in),
+   with a countdown, AI rivals, and laps or a point-to-point sprint.
+5. **Consequences you can see**: crashes **dent the panels** where you hit, bumpers **hang off and
+   then fall on the road**, lamps smash (and light less). A holed radiator **steams**, worn pistons
+   **smoke**, and spinning or locked tyres smoke. Underneath, crashes damage whatever's in that corner
+   of the car. Worn timing belts snap, unmanaged boost detonates, overheating blows head gaskets, too
+   much torque breaks rods, and every race wears tyres, brakes and the engine. The mechanic's report
+   explains it all. A body repair straightens the panels.
+6. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
    persist and unlock bigger events and better parts. Then it's back to the lot.
-6. **Free roam**: cruise a night-time port district whenever you like.
+7. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
+   night, dusk and dawn.
 
 Difficulty: **Standard** (insurance; engines can be rebuilt), **Hardcore** (no insurance, a
 destroyed engine ends the run), **Iron Builder** (harsher wear, hidden used-car condition).

@@ -24,6 +24,13 @@ static func impact(b: VehicleBuild, energy_j: float, local_dir: Vector3) -> Stri
 		return ""
 	b.body_condition = maxf(0.0, b.body_condition - dmg)
 	var area := "Side"
+	# Visible damage: the zone takes roughly 3x the chassis loss, so a hard hit shows clearly.
+	var zone := "left" if local_dir.x > 0.0 else "right"
+	if local_dir.z > 0.55:
+		zone = "front"
+	elif local_dir.z < -0.55:
+		zone = "rear"
+	b.add_dent(zone, dmg * 3.0)
 	if local_dir.z > 0.55:
 		area = "Front"
 		for s: String in FRONT_PARTS:
@@ -109,7 +116,7 @@ static func post_race(b: VehicleBuild, trip: Dictionary, stress: Dictionary) -> 
 	var km := float(trip.get("distance_m", 0.0)) / 1000.0
 	b.mileage_km += km
 	var soft := b.stat("tires", "grip", 0.9) > 1.1
-	_hurt(b, "tires", (km * 0.012 + float(trip.get("slip_s", 0.0)) * 0.004) * (1.8 if soft else 1.0) * m)
+	_hurt(b, "tires", (km * 0.012 + float(trip.get("slip_s", 0.0)) * 0.004) * (1.8 if soft else 1.0) * m * Alignment.tyre_wear_mult(b))
 	var pad_k := 0.7 if b.stat("brake_pads", "mu", 0.36) > 0.4 else 1.0
 	var brake_wear := float(trip.get("brake_kj", 0.0)) / 100000.0 * pad_k * m
 	_hurt(b, "brake_pads", brake_wear)

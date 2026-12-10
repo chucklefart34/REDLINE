@@ -1,6 +1,6 @@
 extends Node3D
 ## Debug: renders every car (and an open engine bay) to /tmp/car_<id>_<view>.png.
-## Run via tools/car_photo.tscn. Optional user args: --only=<vehicle_id> --slammed --bay=<slot>
+## Run via tools/car_photo.tscn. Optional user args: --only=<vehicle_id> --slammed --bay=<slot> --damage
 func _ready() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -37,6 +37,8 @@ func _ready() -> void:
 			b.installed[s]["condition"] = 1.0
 		if args.has("slammed"):
 			b.install("springs", "stancelab_coilover_springs")
+		if args.has("damage"):
+			b.dents = {"front": 0.7, "rear": 0.5, "left": 0.8, "right": 0.0}
 		var cd := CarDisplay.create(b)
 		add_child(cd)
 		var views := {"front34": [Vector3(4.8, 1.5, 5.8), Vector3(0, 0.6, 0)], "rear34": [Vector3(-4.8, 1.4, -5.8), Vector3(0, 0.6, 0)],
@@ -44,6 +46,15 @@ func _ready() -> void:
 		for k in views.keys():
 			cam.look_at_from_position(views[k][0], views[k][1], Vector3.UP)
 			await _shot("/tmp/car_%s_%s.png" % [vid, k])
+		if args.has("wheeloff"):
+			cd.set_wheel_off(0, true, false)
+			var cp := cd.corners[0].global_position
+			cam.look_at_from_position(cp + Vector3(1.9, 0.25, 0.9), cp + Vector3(-0.1, 0.12, 0), Vector3.UP)
+			await _shot("/tmp/car_%s_corner.png" % vid)
+			print("corner ", cp, " kids ", cd.corners[0].get_child_count(), " wheel ", cd.wheels[0].global_position)
+			cd.body.visible = false
+			await _shot("/tmp/car_%s_corner_nobody.png" % vid)
+			cd.body.visible = true
 		cd.body.open_hood(true, false)
 		if args.has("bay"):
 			cd.bay.highlight(args["bay"])

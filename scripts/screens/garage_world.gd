@@ -9,6 +9,16 @@ var hood_open := false
 var _focus_target := Vector3.ZERO
 var _anchor: Node3D
 var _dragging := false
+const LIFT_H := 1.3
+var lifted := false
+var wheel_off := false
+var _lift_h := 0.0
+var _lift: Node3D
+var _pads: Array[Node3D] = []
+var _arms: Array[MeshInstance3D] = []
+var _last_parts := {}
+var _last_vehicle := ""
+var _work_light: SpotLight3D
 
 
 func _ready() -> void:
@@ -73,8 +83,7 @@ func _ready() -> void:
 		tyre.material_override = Art.mat("tire_stack", Color(0.03, 0.03, 0.03), 0.0, 0.8)
 		tyre.position = Vector3(9.8, 0.1 + k * 0.21, -8.8)
 		add_child(tyre)
-	_box(Vector3(0.12, 2.2, 0.12), Vector3(-4.6, 1.1, -3.5), Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4))
-	_box(Vector3(0.12, 2.2, 0.12), Vector3(4.6, 1.1, -3.5), Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4))
+	_build_lift()
 	_anchor = Node3D.new()
 	add_child(_anchor)
 	cam = ChaseCamera.new()
@@ -96,8 +105,22 @@ func show_car(b: VehicleBuild) -> void:
 		return
 	display = CarDisplay.create(b)
 	add_child(display)
+	display.position.y = _lift_h
 	if hood_open:
 		display.body.open_hood(true, false)
+	if wheel_off:
+		display.set_wheel_off(0, true, false)
+	# Fit animation for whatever just changed on the same car.
+	var now := {}
+	for slot: String in b.installed.keys():
+		now[slot] = b.part_id(slot)
+	if _last_vehicle == b.vehicle_id:
+		for slot: String in now.keys():
+			if String(_last_parts.get(slot, "")) != String(now[slot]):
+				_play_install(slot)
+				break
+	_last_parts = now
+	_last_vehicle = b.vehicle_id
 
 
 ## Point the camera at the engine bay, optionally highlighting one part.
@@ -113,14 +136,12 @@ func focus_part(slot: String) -> void:
 	cam.orbit_dist = 2.4
 	cam.orbit_pitch = 0.75
 	cam.orbit_yaw = 0.55
-	cam.h_offset = 0.0
-	cam.v_offset = 0.0
 
 
 func focus_overview() -> void:
 	if display != null:
 		display.bay.highlight("")
-	_move_anchor(Vector3.ZERO)
+	_move_anchor(Vector3(0, _lift_h, 0) if _lift_h > 0.01 else Vector3.ZERO)
 	cam.orbit_dist = 6.2
 	cam.orbit_pitch = 0.16
 	cam.auto_orbit = true
@@ -163,9 +184,134 @@ func _unhandled_input(event: InputEvent) -> void:
 			cam.orbit_dist = minf(9.0, cam.orbit_dist + 0.3)
 
 
-func _box(size: Vector3, pos: Vector3, m: Material) -> void:
+func _box(size: Vector3, pos: Vector3, m: Material, parent: Node3D = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Art.box_mesh(size)
 	mi.material_override = m
 	mi.position = pos
-	add_child(mi)
+	(parent if parent != null else self).add_child(mi)
+	return mi
+
+
+# --- Lift -----------------------------------------------------------------------------------
+
+## Scissor lift: a base plate on the floor, two pads that come up under the sills, and crossed
+## arms that open as it rises.
+func _build_lift() -> void:
+	_lift = Node3D.new()
+	_lift.name = "Lift"
+	add_child(_lift)
+	var blue := Art.mat("lift", Color(0.15, 0.35, 0.6), 0.5, 0.4)
+	var dark := Art.mat("lift_dark", Color(0.08, 0.08, 0.09), 0.3, 0.6)
+	var stripe := Art.mat("lift_stripe", Color(0.95, 0.75, 0.1), 0.0, 0.6)
+	for sx in [-0.62, 0.62]:
+		_box(Vector3(0.36, 0.04, 2.6), Vector3(sx, 0.02, 0), dark, _lift)
+		var pad := Node3D.new()
+		pad.position = Vector3(sx, 0.07, 0)
+		_lift.add_child(pad)
+		_box(Vector3(0.34, 0.06, 2.4), Vector3.ZERO, blue, pad)
+		_box(Vector3(0.36, 0.015, 0.2), Vector3(0, 0.03, 1.1), stripe, pad)
+		_box(Vector3(0.36, 0.015, 0.2), Vector3(0, 0.03, -1.1), stripe, pad)
+		_pads.append(pad)
+		for k in 2:
+			var arm := _box(Vector3(0.06, 0.05, 2.3), Vector3(sx, 0.05, 0), blue, _lift)
+			arm.set_meta("dir", 1.0 if k == 0 else -1.0)
+			_arms.append(arm)
+
+
+## Height the pads must reach to touch the sills with the car sitting on its wheels.
+func _sill_y() -> float:
+	if display == null:
+		return 0.3
+	return display.chassis.position.y + 0.17
+
+
+func _set_lift_height(h: float) -> void:
+	_lift_h = h
+	var pad_y := maxf(0.07, _sill_y() + h - 0.03) if h > 0.001 or lifted else 0.07
+	for p in _pads:
+		p.position.y = pad_y
+	var half := pad_y * 0.5
+	for a in _arms:
+		var ang := asin(clampf(pad_y / 2.3, 0.0, 1.0))
+		a.position.y = half
+		a.rotation.x = ang * float(a.get_meta("dir"))
+	if display != null:
+		display.position.y = h
+
+
+func _lift_anim(v: float) -> void:
+	_set_lift_height(v)
+
+
+func set_lift(up: bool) -> void:
+	if up == lifted:
+		return
+	if not up and wheel_off:
+		set_wheel_off(false)
+	lifted = up
+	var tw := create_tween()
+	if up:
+		tw.tween_method(_lift_anim, 0.0, LIFT_H, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		tw.tween_method(_lift_anim, _lift_h, 0.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(func() -> void: _set_lift_height(0.0))
+	var target := Vector3(0, LIFT_H if up else 0.0, 0)
+	var at := create_tween()
+	at.tween_property(_anchor, "position", target, 1.6).set_trans(Tween.TRANS_SINE)
+	cam.orbit_pitch = -0.05 if up else 0.16
+
+
+## Front-left wheel off, camera on the corner: spring, damper, disc, caliper, arms.
+func set_wheel_off(off: bool) -> void:
+	if display == null:
+		return
+	wheel_off = off
+	if off and not lifted:
+		set_lift(true)
+		await get_tree().create_timer(1.7).timeout
+	if display == null or wheel_off != off:
+		return
+	display.set_wheel_off(0, off)
+	if off:
+		focus_corner()
+	elif _work_light != null:
+		_work_light.visible = false
+
+
+func focus_corner() -> void:
+	if display == null or display.corners.is_empty():
+		return
+	var fp := display.corners[0].focus_point()
+	_move_anchor(fp)
+	cam.auto_orbit = false
+	cam.orbit_dist = 2.6
+	cam.orbit_pitch = 0.12
+	cam.orbit_yaw = 1.15
+	# Hand lamp on a stand, aimed into the wheel well.
+	if _work_light == null:
+		_work_light = SpotLight3D.new()
+		_work_light.light_color = Color(1.0, 0.96, 0.88)
+		_work_light.light_energy = 3.0
+		_work_light.spot_range = 5.0
+		_work_light.spot_angle = 35.0
+		add_child(_work_light)
+	_work_light.visible = true
+	_work_light.look_at_from_position(fp + Vector3(1.6, 0.6, 1.1), fp, Vector3.UP)
+
+
+func _play_install(slot: String) -> void:
+	if display == null:
+		return
+	if display.bay != null and display.bay.slots.has(slot):
+		if not hood_open:
+			set_hood(true)
+		focus_part(slot)
+		display.animate_install(slot)
+	elif display.corner_slot(slot):
+		if not wheel_off:
+			await set_wheel_off(true)
+		if display != null:
+			display.animate_install(slot)
+	elif slot == "wheels" or slot == "tires":
+		display.animate_install(slot)
