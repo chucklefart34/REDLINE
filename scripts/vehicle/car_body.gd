@@ -31,6 +31,12 @@ var _lamps := {"head_l": [], "head_r": [], "tail_l": [], "tail_r": []}
 var broken := {"head_l": false, "head_r": false, "tail_l": false, "tail_r": false}
 var bumper_state := {"front": 0, "rear": 0}     # 0 fitted, 1 hanging, 2 gone
 var _broken_mat: StandardMaterial3D
+var mirrors := {"left": null, "right": null}
+var hood_popped := false
+var _glass_mi: MeshInstance3D
+var _scrapes: MeshInstance3D
+var _cracks: MeshInstance3D
+var cracked := false
 var wipers: Array[Node3D] = []
 var wipers_on := false
 var _wiper_axis := Vector3.UP
@@ -56,6 +62,14 @@ func set_brake(on: bool) -> void:
 	tail_mat.emission_energy_multiplier = 5.0 if on else 1.5
 
 
+## Called by the car each frame: a popped hood buffets in the wind.
+func hood_flutter(speed_ms: float, t: float) -> void:
+	if not hood_popped or hood_pivot == null or hood_pivot.rotation.x > 0.5:
+		return
+	var amp := clampf(speed_ms / 40.0, 0.0, 1.0) * 0.035
+	hood_pivot.rotation.x = 0.06 + amp * (0.5 + 0.5 * sin(t * 23.0) * sin(t * 7.0))
+
+
 ## Wipers sweep about 100 degrees and back, roughly once a second.
 func _process(delta: float) -> void:
 	if wipers.is_empty() or (not wipers_on and _wiper_t == 0.0):
@@ -77,7 +91,7 @@ func set_headlights(on: bool) -> void:
 
 
 func open_hood(open: bool, animate: bool = true) -> void:
-	var target := 1.15 if open else 0.0
+	var target := 1.15 if open else (0.06 if hood_popped else 0.0)
 	if animate and is_inside_tree():
 		var tw := create_tween()
 		tw.tween_property(hood_pivot, "rotation:x", target, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -344,7 +358,9 @@ func _greenhouse(glass: Material, style: String) -> void:
 			var sail := (j == 0 or j == 5) and zm < quarter_z
 			(paint_kit if roof or rail or sail else glass_kit).quad(a, b, c, d, n, n, n, n)
 	_cap(paint_kit, ggrid[0], Vector3.FORWARD)
-	add_child(glass_kit.instance(glass, true))
+	_glass_mi = glass_kit.instance(glass, true)
+	_glass_mi.name = "Glass"
+	add_child(_glass_mi)
 	add_child(paint_kit.instance(paint_mat, true))
 	var bz := lerpf(rf, rr, 0.35) if style != "sedan" else lerpf(rf, rr, 0.5)
 	for s in [-1.0, 1.0]:
@@ -488,6 +504,7 @@ func _details(style: String) -> void:
 		var mz := cowl - 0.12
 		var mirror := _box(Vector3(0.1, 0.075, 0.13), Vector3(sx * (_hw(mz) + 0.07), _belt(mz) + 0.09, mz), paint_mat)
 		mirror.rotation.y = sx * 0.12
+		mirrors["left" if sx > 0.0 else "right"] = mirror
 		_box(Vector3(0.06, 0.02, 0.03), Vector3(sx * (_hw(mz) + 0.025), _belt(mz) + 0.05, mz), _trim)
 	var fz := -wheelbase_half + 0.45
 	var cap := MeshInstance3D.new()
@@ -648,6 +665,17 @@ func apply_damage(d: Dictionary, live: bool = false) -> void:
 	_break_lamp("head_r", f > 0.6 or (f > 0.3 and rgt > lft) or rgt > 0.75)
 	_break_lamp("tail_l", r > 0.6 or (r > 0.3 and lft >= rgt) or lft > 0.85)
 	_break_lamp("tail_r", r > 0.6 or (r > 0.3 and rgt > lft) or rgt > 0.85)
+	# Mirrors get knocked off by a side swipe.
+	for side in ["left", "right"]:
+		var m: MeshInstance3D = mirrors[side]
+		if m != null:
+			m.visible = float(d.get(side, 0.0)) < 0.5
+	# A crumpled front pops the hood catch: it sits proud and flutters at speed.
+	hood_popped = f > 0.55
+	if hood_pivot != null and hood_pivot.rotation.x < 0.5:
+		hood_pivot.rotation.x = 0.06 if hood_popped else 0.0
+	_build_scrapes(d)
+	_build_cracks(f > 0.5 or float(d.get("roof", 0.0)) > 0.3)
 
 
 func _apply_bumper(bumper: Node3D, key: String, amount: float, dir: float, live: bool) -> void:
@@ -728,3 +756,180 @@ func _break_lamp(key: String, is_broken: bool) -> void:
 
 func headlights_working() -> int:
 	return int(not broken["head_l"]) + int(not broken["head_r"])
+
+
+
+# --- Scrapes and cracked glass ------------------------------------------------------------
+
+static var _scrape_tex: Texture2D
+static var _crack_tex: Texture2D
+
+
+## Streaky horizontal scratches (primer and bare metal) with alpha for scissoring.
+static func scrape_texture() -> Texture2D:
+	if _scrape_tex != null:
+		return _scrape_tex
+	var w := 256
+	var h := 128
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for k in 140:
+		var y := rng.randf_range(0, h)
+		var x0 := rng.randf_range(-40, w)
+		var len := rng.randf_range(20, 140)
+		var slope := rng.randf_range(-0.08, 0.08)
+		var bright := rng.randf_range(0.55, 0.95)
+		var thick := rng.randi_range(1, 3)
+		for i in int(len):
+			var x := int(x0 + i) % w
+			if x < 0:
+				x += w
+			for t in thick:
+				var yy := int(y + i * slope + t) % h
+				if yy < 0:
+					yy += h
+				var fade := 1.0 - absf(float(i) / len - 0.5) * 1.6
+				img.set_pixel(x, yy, Color(bright, bright, bright * 1.02, clampf(fade, 0.0, 1.0)))
+	_scrape_tex = ImageTexture.create_from_image(img)
+	return _scrape_tex
+
+
+## Spider-web crack: radial lines from an impact point plus a few rings.
+static func crack_texture() -> Texture2D:
+	if _crack_tex != null:
+		return _crack_tex
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var c := Vector2(n * 0.38, n * 0.42)
+	for k in 22:
+		var a := rng.randf() * TAU
+		var p := c
+		var len := rng.randf_range(60, 200)
+		for i in int(len):
+			a += rng.randf_range(-0.06, 0.06)
+			p += Vector2(cos(a), sin(a))
+			if p.x < 0 or p.y < 0 or p.x >= n or p.y >= n:
+				break
+			img.set_pixel(int(p.x), int(p.y), Color(0.9, 0.92, 0.95, 0.9))
+	for ring in [14.0, 28.0, 46.0]:
+		for k in 220:
+			var a := TAU * k / 220.0
+			var r: float = ring + rng.randf_range(-2.5, 2.5)
+			var p := c + Vector2(cos(a), sin(a)) * r
+			if rng.randf() < 0.7 and p.x >= 0 and p.y >= 0 and p.x < n and p.y < n:
+				img.set_pixel(int(p.x), int(p.y), Color(0.9, 0.92, 0.95, 0.8))
+	_crack_tex = ImageTexture.create_from_image(img)
+	return _crack_tex
+
+
+## Copies the dented triangles of the shell a hair outward with scratch texture; how much shows
+## follows how hard that spot was hit.
+func _build_scrapes(d: Dictionary) -> void:
+	if _scrapes != null:
+		_scrapes.queue_free()
+		_scrapes = null
+	var any := false
+	for k: String in d.keys():
+		if float(d[k]) > 0.12:
+			any = true
+	if not any or _dentables.is_empty():
+		return
+	var e: Dictionary = _dentables[0]
+	var mi: MeshInstance3D = e["mi"]
+	var arr := mi.mesh.surface_get_arrays(0)
+	var dv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var dn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var ov: PackedVector3Array = e["v"]
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for t in range(0, dv.size() - 2, 3):
+		var moved := (dv[t] - ov[t]).length() + (dv[t + 1] - ov[t + 1]).length() + (dv[t + 2] - ov[t + 2]).length()
+		if moved < 0.012:
+			continue
+		var a := clampf(moved * 5.0, 0.3, 1.0)
+		for q in 3:
+			var p := dv[t + q]
+			var nn := dn[t + q]
+			verts.append(p + nn * 0.003)
+			norms.append(nn)
+			uvs.append(Vector2(p.z * 0.9, p.y * 1.4) if absf(nn.x) > 0.5 else Vector2(p.x * 0.9, p.y * 1.4))
+			cols.append(Color(1, 1, 1, a))
+	if verts.is_empty():
+		return
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = verts
+	out[Mesh.ARRAY_NORMAL] = norms
+	out[Mesh.ARRAY_TEX_UV] = uvs
+	out[Mesh.ARRAY_COLOR] = cols
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = scrape_texture()
+	mat.albedo_color = Color(0.72, 0.72, 0.74)
+	mat.vertex_color_use_as_albedo = true
+	mat.metallic = 0.55
+	mat.roughness = 0.45
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.35
+	mat.uv1_scale = Vector3(1, 1, 1)
+	mat.texture_repeat = true
+	_scrapes = MeshInstance3D.new()
+	_scrapes.name = "Scrapes"
+	_scrapes.mesh = m
+	_scrapes.material_override = mat
+	add_child(_scrapes)
+
+
+## Cracked windscreen: the front-facing glass triangles get a crack overlay.
+func _build_cracks(on: bool) -> void:
+	cracked = on
+	if _cracks != null:
+		_cracks.queue_free()
+		_cracks = null
+	if not on or _glass_mi == null:
+		return
+	var arr := _glass_mi.mesh.surface_get_arrays(0)
+	var gv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var gn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var rf := float(P("roof_f", 0.0))
+	var cowl := float(P("cowl", 0.62))
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for t in range(0, gv.size() - 2, 3):
+		var cz := (gv[t].z + gv[t + 1].z + gv[t + 2].z) / 3.0
+		if cz < rf - 0.02 or gn[t].z < 0.2:
+			continue
+		for q in 3:
+			var p := gv[t + q]
+			verts.append(p + gn[t + q] * 0.004)
+			norms.append(gn[t + q])
+			uvs.append(Vector2(0.5 + p.x / (_hw(cowl) * 2.0), (p.z - rf) / maxf(0.1, cowl - rf)))
+	if verts.is_empty():
+		return
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = verts
+	out[Mesh.ARRAY_NORMAL] = norms
+	out[Mesh.ARRAY_TEX_UV] = uvs
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = crack_texture()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.85, 0.88, 0.92, 0.85)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_cracks = MeshInstance3D.new()
+	_cracks.name = "Cracks"
+	_cracks.mesh = m
+	_cracks.material_override = mat
+	add_child(_cracks)

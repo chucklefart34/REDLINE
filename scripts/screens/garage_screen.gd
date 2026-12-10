@@ -66,8 +66,11 @@ func _parts_tab() -> void:
 	ra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(ra)
 	content.add_child(top)
-	_row("Body / chassis", "Hoshino %s" % ("(straight)" if b.body_condition > 0.9 else "(dented)"), b.body_condition,
-		Economy.body_repair_cost(b.body_condition), _repair_body)
+	_row("Body / chassis", "%s %s" % [b.display_name(), "(straight)" if Economy.panel_cost(b) <= 0 else "(dented)"], b.body_condition,
+		Economy.panel_cost(b), _repair_body)
+	if b.total_bent() > 0.2:
+		_row("Suspension geometry", "Bent %.1f° in total: pulls and scrubs tyres" % b.total_bent(), clampf(1.0 - b.total_bent() / 6.0, 0.0, 1.0),
+			Economy.straighten_cost(b), _repair_suspension)
 	for slot: String in b.slots():
 		if not b.has_part(slot):
 			if not b.is_optional_slot(slot):
@@ -116,8 +119,14 @@ func _repair(slot: String) -> void:
 	rebuild()
 
 
+func _repair_suspension() -> void:
+	GameState.repair_suspension()
+	rebuild()
+
+
 func _repair_all() -> void:
 	GameState.repair_body()
+	GameState.repair_suspension()
 	for slot: String in GameState.build.installed.keys():
 		GameState.repair_part(slot)
 	rebuild()
@@ -356,6 +365,10 @@ func _inspect_tab() -> void:
 		var col := Color(1, 0.4, 0.33) if sev == 2 else (Color(1, 0.78, 0.3) if sev == 1 else Color(0.62, 0.75, 0.85))
 		var tag := "CRITICAL" if sev == 2 else ("WARNING" if sev == 1 else "NOTE")
 		content.add_child(UITheme.label("● %s  %s" % [tag, String(n["text"])], 15, col))
+	for line in Alignment.notes(b):
+		content.add_child(UITheme.label("● WARNING  " + line, 15, Color(1, 0.78, 0.3)))
+	if b.dents.get("front", 0.0) > 0.55:
+		content.add_child(UITheme.label("● WARNING  The hood catch is bent: the hood sits open and buffets at speed. Panel work fixes it.", 15, Color(1, 0.78, 0.3)))
 	sep()
 	var value := Economy.car_value(b)
 	content.add_child(UITheme.button("Sell this car (%s) — ends the run" % UITheme.money(value), _sell_car, 52))

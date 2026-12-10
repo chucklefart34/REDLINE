@@ -53,6 +53,8 @@ func _ready() -> void:
 	await _test_rivals()
 	print("  TIME %.0f s before _test_rain" % (Time.get_ticks_msec() / 1000.0))
 	await _test_rain()
+	print("  TIME %.0f s before _test_damage_depth" % (Time.get_ticks_msec() / 1000.0))
+	await _test_damage_depth()
 	print("  TIME %.0f s before _test_save_roundtrip" % (Time.get_ticks_msec() / 1000.0))
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
@@ -892,4 +894,54 @@ func _test_rain() -> void:
 		offers.append_array(RaceGen.make_offers(1, k))
 	var rainy := offers.filter(func(e: Dictionary) -> bool: return String(e.get("weather", "")) == "rain").size()
 	check(rainy > 10 and rainy < 60, "about a quarter of events are wet (%d of %d)" % [rainy, offers.size()])
+	await get_tree().process_frame
+
+
+func _test_damage_depth() -> void:
+	var b := _fresh_build()
+	var line := DamageModel.impact(b, 70000.0, Vector3(1, 0, 0.2))
+	check(float(b.bent["fl"]) > 1.0 and line.contains("out of line"), "a side hit bends the front-left arm (%.1f°): %s" % [float(b.bent["fl"]), line])
+	var ang := Alignment.wheel_angles(b, true, true, 15.0)
+	var ang_r := Alignment.wheel_angles(b, true, false, 15.0)
+	check(absf(ang.y) > absf(ang_r.y) + 0.01, "bent wheel visibly toes out")
+	check(Alignment.bent_pull(b).x > 0.02, "car pulls toward the bent side")
+	check(Alignment.notes(b).size() > 0 and Alignment.tyre_wear_mult(b) > 1.2, "mechanic flags it; tyre wear up")
+	# Drive straight hands-off: the car drifts left.
+	var fr := _drive_session(b)
+	fr.car.player_controlled = false
+	fr.car.set_auto(true)
+	fr.car.ai_steer = 0.0
+	fr.car.ai_throttle = 1.0
+	var p0 := fr.car.global_position
+	var fwd := fr.car.global_transform.basis.z
+	var left := fr.car.global_transform.basis.x
+	for i in 960:
+		await get_tree().physics_frame
+	var dp := fr.car.global_position - p0
+	check(dp.dot(left) > 0.8, "hands off the wheel, it wanders %.1f m to the bent side over %.0f m" % [dp.dot(left), dp.dot(fwd)])
+	fr.queue_free()
+	await get_tree().process_frame
+	# Visuals: scrapes, cracked glass, popped hood, missing mirror
+	var vb := _fresh_build()
+	vb.dents = {"front": 0.7, "rear": 0.0, "left": 0.6, "right": 0.0}
+	var cd := CarDisplay.create(vb)
+	add_child(cd)
+	await get_tree().process_frame
+	check(cd.body._scrapes != null and cd.body._scrapes.mesh.get_faces().size() > 30, "scraped paint shows on the dents")
+	check(cd.body.cracked and cd.body._cracks != null, "windscreen cracked")
+	check(cd.body.hood_popped and cd.body.hood_pivot.rotation.x > 0.03, "hood popped open")
+	check(not (cd.body.mirrors["left"] as Node3D).visible and (cd.body.mirrors["right"] as Node3D).visible, "left mirror knocked off")
+	cd.queue_free()
+	# Repairs
+	GameState.new_career("standard")
+	GameState.buy_car({"price": 0, "build": b.to_dict()})
+	GameState.money = 20000
+	var c := Economy.straighten_cost(GameState.build)
+	check(c > 150, "straightening costs $%d" % c)
+	check(GameState.repair_suspension() and GameState.build.total_bent() == 0.0, "body shop straightens the arm")
+	var vr := VehicleBuild.from_dict(vb.to_dict())
+	vr.bent["rr"] = 2.0
+	check(float(VehicleBuild.from_dict(vr.to_dict()).bent["rr"]) == 2.0, "bent arms are saved")
+	check(Economy.panel_cost(vr) > Economy.body_repair_cost(vr.body_condition), "dents cost panel work even when the chassis is fine")
+	GameState.new_career("standard")
 	await get_tree().process_frame

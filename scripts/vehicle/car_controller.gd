@@ -85,6 +85,8 @@ var _toe := Vector2(0.0, 1.0)
 var _turn_in := 1.0
 var _centring := 1.0
 var _scrub_n := 0.0
+var _pull := Vector2.ZERO
+var _fx_t := 0.0
 var _tyre_opt := 70.0
 var _tyre_wet := 0.0
 var wet := 0.0                  # road wetness this frame (0 dry .. 1 soaked)
@@ -118,7 +120,10 @@ func setup(s: VehicleSpec) -> void:
 	_toe = Vector2(Alignment.value(b, "toe_f"), Alignment.value(b, "toe_r"))
 	_turn_in = Alignment.turn_in(b)
 	_centring = Alignment.centring(b)
-	_scrub_n = Alignment.scrub_drag(b, s.mass_kg)
+	_scrub_n = Alignment.scrub_drag(b, s.mass_kg) + b.total_bent() * 0.004 * s.mass_kg * 9.81
+	_pull = Alignment.bent_pull(b)
+	if b.dents.get("front", 0.0) > 0.55:
+		s.drag_cda *= 1.04       # popped hood and crumpled nose catch air
 	_tyre_opt = b.stat("tires", "temp_opt", 70.0)
 	_tyre_wet = b.stat("tires", "wet", 0.0)
 	pt.setup(s.engine, s.drivetrain)
@@ -243,10 +248,10 @@ func _physics_process(delta: float) -> void:
 	var speed_factor := clampf(absf(speed_ms) / 40.0, 0.0, 1.0)
 	if bool(inp["wheel"]):
 		# Real wheel: absolute angle through the steering rack, no smoothing or speed limiting.
-		steer = clampf(deg_to_rad(GameInput.wheel_angle_deg() / STEERING_RATIO), -_max_steer, _max_steer)
+		steer = clampf(deg_to_rad(GameInput.wheel_angle_deg() / STEERING_RATIO) + _pull.x * _max_steer * 0.3 * clampf(absf(speed_ms) / 15.0, 0.0, 1.0), -_max_steer, _max_steer)
 	else:
 		var max_angle := lerpf(_max_steer, _max_steer * 0.3, speed_factor)
-		var target := float(inp["steer"]) * max_angle * _turn_in
+		var target := (float(inp["steer"]) + _pull.x * clampf(absf(speed_ms) / 15.0, 0.0, 1.0)) * max_angle * _turn_in
 		# Countersteer help for pads/keys: when the rear steps out, bias the wheels into the slide.
 		if stability_assist and absf(speed_ms) > 8.0:
 			var vel_local := global_transform.basis.inverse() * linear_velocity
@@ -346,6 +351,9 @@ func _physics_process(delta: float) -> void:
 		w.wheel_friction_slip = _base_slip[i] * g * (0.5 if handbrake and _rear.has(w) else 1.0)
 
 	_apply_anti_roll()
+	# A bent rear arm steers the back of the car.
+	if absf(_pull.y) > 0.0 and absf(speed_ms) > 3.0:
+		apply_torque(global_transform.basis.y * -_pull.y * spec.mass_kg * absf(speed_ms) * 0.6)
 	# Rear toe relative to stock (1 mm in): more toe-in damps yaw, toe-out lets the tail wander.
 	if absf(speed_ms) > 5.0:
 		apply_torque(-global_transform.basis.y * angular_velocity.dot(global_transform.basis.y) * spec.mass_kg * 0.4 * (_toe.y - 1.0))
@@ -396,7 +404,9 @@ func _align_grip(camber: float, toe: float, cornering: float) -> float:
 
 ## Wheel visuals sit on the spinning VehicleWheel3D, so camber/toe (and the ride-height offset)
 ## are applied in the un-spun frame each frame: child = R^-1 * (tilt, offset) * R.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_fx_t += delta
+	body.hood_flutter(absf(speed_ms), _fx_t)
 	for i in _wheel_vis.size():
 		var w := _wheels[i]
 		var r := Basis(Vector3.UP, w.steering).inverse() * w.transform.basis.orthonormalized()

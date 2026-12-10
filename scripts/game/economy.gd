@@ -40,8 +40,26 @@ static func car_value(b: VehicleBuild) -> int:
 	return int(b.parts_value() * 0.55 + 700.0 * b.body_condition)
 
 
+## Panel beating: the chassis loss, plus the dents you can see.
+static func panel_cost(b: VehicleBuild) -> int:
+	var dent_sum := 0.0
+	for k: String in b.dents.keys():
+		dent_sum += float(b.dents[k])
+	var c := body_repair_cost(b.body_condition)
+	if dent_sum > 0.05:
+		c = maxi(c, LABOUR) + int(dent_sum * 450.0)
+	return c
+
+
+## Straightening bent suspension arms and re-aligning (per degree out).
+static func straighten_cost(b: VehicleBuild) -> int:
+	if b.total_bent() < 0.2:
+		return 0
+	return 150 + int(b.total_bent() * 110.0)
+
+
 static func repair_all_cost(b: VehicleBuild) -> int:
-	var total := body_repair_cost(b.body_condition)
+	var total := panel_cost(b) + straighten_cost(b)
 	for slot: String in b.installed.keys():
 		total += repair_cost(b.part_id(slot), b.condition(slot))
 	return total

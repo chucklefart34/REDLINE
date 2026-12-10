@@ -36,9 +36,10 @@ jobs:
 
       - name: Integration tests (drive, brake, steer, saves)
         run: |
-          set -o pipefail
-          timeout 900 godot --headless --fixed-fps 120 res://tests/test_runner.tscn 2>&1 \
-            | grep -v -E 'Parameter "m" is null|mesh_storage.h' | tee test.log
+          # The verdict is the RESULT line; Godot occasionally hangs on exit after printing it,
+          # so the timeout is a backstop, not a failure in itself.
+          timeout 600 godot --headless --fixed-fps 120 res://tests/test_runner.tscn 2>&1 \
+            | grep -v -E 'Parameter "m" is null|mesh_storage.h' | tee test.log || true
           grep -q "RESULT: ALL PASS" test.log
 
   windows:

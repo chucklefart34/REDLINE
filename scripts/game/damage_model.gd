@@ -42,8 +42,18 @@ static func impact(b: VehicleBuild, energy_j: float, local_dir: Vector3) -> Stri
 	else:
 		for s: String in ["wheels", "springs", "dampers", "tires"]:
 			_hurt(b, s, dmg * 0.5)
-	return "%s impact at %d km/h equivalent: body -%d%%%s" % [area, int(sqrt(2.0 * energy_j / 1000.0) * 3.6),
-		int(dmg * 100.0), " (radiator and front-end parts hit)" if area == "Front" else (" (suspension and wheels knocked)" if area == "Side" else "")]
+	# Hits near a wheel bend the arms: side hits, and the outer corners of front/rear hits.
+	var corner := ("f" if local_dir.z >= 0.0 else "r") + ("l" if local_dir.x > 0.0 else "r")
+	var bend := 0.0
+	if area == "Side":
+		bend = dmg * 9.0
+	elif absf(local_dir.x) > 0.3:
+		bend = dmg * 4.0
+	if bend > 0.15:
+		b.bent[corner] = clampf(float(b.bent[corner]) + bend, 0.0, 6.0)
+	var bent_txt := (", %s suspension knocked %.1f° out of line" % [{"fl": "front-left", "fr": "front-right", "rl": "rear-left", "rr": "rear-right"}[corner], bend]) if bend > 0.15 else ""
+	return "%s impact at %d km/h equivalent: body -%d%%%s%s" % [area, int(sqrt(2.0 * energy_j / 1000.0) * 3.6),
+		int(dmg * 100.0), " (radiator and front-end parts hit)" if area == "Front" else (" (suspension and wheels knocked)" if area == "Side" else ""), bent_txt]
 
 
 ## Returns {} or {"text": ..., "fatal": bool} when something breaks during the race.

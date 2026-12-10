@@ -258,11 +258,20 @@ func repair_part(slot: String) -> bool:
 
 
 func repair_body() -> bool:
-	var cost := Economy.body_repair_cost(build.body_condition)
+	var cost := Economy.panel_cost(build)
 	if cost <= 0 or not spend(cost):
 		return false
 	build.body_condition = 1.0
 	build.clear_dents()
+	save()
+	return true
+
+
+func repair_suspension() -> bool:
+	var cost := Economy.straighten_cost(build)
+	if cost <= 0 or not spend(cost):
+		return false
+	build.clear_bent()
 	save()
 	return true
 

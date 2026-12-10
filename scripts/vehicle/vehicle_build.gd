@@ -19,6 +19,9 @@ var mileage_km := 0.0
 ## Where the body has been hit, 0..1 per zone. Drives the dents, hanging bumpers and broken lights
 ## you see on the car. Reset by a body repair.
 var dents := {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
+## Suspension knocked out of line by hits: degrees of toe-out per corner (fl, fr, rl, rr). Bent
+## arms pull the car to one side and scrub tyres until a body shop straightens them.
+var bent := {"fl": 0.0, "fr": 0.0, "rl": 0.0, "rr": 0.0}
 
 
 static func create_stock(id: String) -> VehicleBuild:
@@ -52,6 +55,10 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 		b.tune = t
 	b.body_condition = clampf(float(d.get("body", 1.0)), 0.0, 1.0)
 	b.mileage_km = float(d.get("mileage_km", 0.0))
+	var bd: Variant = d.get("bent", {})
+	if bd is Dictionary:
+		for k: String in b.bent.keys():
+			b.bent[k] = clampf(float((bd as Dictionary).get(k, 0.0)), 0.0, 6.0)
 	var dd: Variant = d.get("dents", {})
 	if dd is Dictionary:
 		for k: String in b.dents.keys():
@@ -64,7 +71,7 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 
 func to_dict() -> Dictionary:
 	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true), "tune": tune.duplicate(true),
-		"body": body_condition, "mileage_km": mileage_km, "dents": dents.duplicate(), "paint": [paint.r, paint.g, paint.b]}
+		"body": body_condition, "mileage_km": mileage_km, "dents": dents.duplicate(), "bent": bent.duplicate(), "paint": [paint.r, paint.g, paint.b]}
 
 
 func display_name() -> String:
@@ -73,6 +80,15 @@ func display_name() -> String:
 
 func add_dent(zone: String, amount: float) -> void:
 	dents[zone] = clampf(float(dents.get(zone, 0.0)) + amount, 0.0, 1.0)
+
+
+func total_bent() -> float:
+	return float(bent["fl"]) + float(bent["fr"]) + float(bent["rl"]) + float(bent["rr"])
+
+
+func clear_bent() -> void:
+	for k: String in bent.keys():
+		bent[k] = 0.0
 
 
 func clear_dents() -> void:

@@ -104,7 +104,7 @@ static func centring(b: VehicleBuild) -> float:
 
 ## Tyre wear multiplier: camber past -2 deg and any toe eat tyres.
 static func tyre_wear_mult(b: VehicleBuild) -> float:
-	var m := 1.0
+	var m := 1.0 + b.total_bent() * 0.3
 	for k in ["camber_f", "camber_r"]:
 		m += maxf(0.0, -value(b, k) - 2.0) * 0.25
 	m += (absf(value(b, "toe_f")) + absf(maxf(0.0, value(b, "toe_r") - 1.0))) * 0.1
@@ -114,6 +114,10 @@ static func tyre_wear_mult(b: VehicleBuild) -> float:
 ## Plain-language notes for the mechanic and the tune screen.
 static func notes(b: VehicleBuild) -> PackedStringArray:
 	var out: PackedStringArray = []
+	var names := {"fl": "Front-left", "fr": "Front-right", "rl": "Rear-left", "rr": "Rear-right"}
+	for k: String in names.keys():
+		if float(b.bent[k]) > 0.3:
+			out.append("%s suspension is bent %.1f° out of line: the car pulls, and that tyre wears fast. Adjusting won't fix it; the arm needs straightening." % [names[k], float(b.bent[k])])
 	var cf := value(b, "camber_f")
 	if drop_camber(b) < -0.9 and not has_plates(b):
 		out.append("Lowering has pulled %.1f deg of camber in and the stock bolts can't take it all out. Camber plates (coilovers) fix that." % drop_camber(b))
@@ -136,4 +140,14 @@ static func wheel_angles(b: VehicleBuild, front: bool, left: bool, rim_diameter_
 	var cam := deg_to_rad(value(b, "camber_f" if front else "camber_r"))
 	var toe_mm := value(b, "toe_f" if front else "toe_r")
 	var toe := atan((toe_mm * 0.5) / maxf(200.0, rim_diameter_in * 25.4))
-	return Vector2(-cam * side, -toe * side)
+	# A bent arm: the wheel toes out and leans out at the top.
+	var bend := deg_to_rad(float(b.bent[("f" if front else "r") + ("l" if left else "r")]))
+	return Vector2(-cam * side - bend * 0.5 * side, -toe * side + bend * side)
+
+
+## Steady pull from bent arms, as a steering bias (-1..1, + = pulls left) and a yaw tendency.
+## A toed-out front wheel drags its side back, so the car pulls toward the bent side.
+static func bent_pull(b: VehicleBuild) -> Vector2:
+	var front := (float(b.bent["fl"]) - float(b.bent["fr"])) * 0.025
+	var rear := (float(b.bent["rl"]) - float(b.bent["rr"])) * 0.02
+	return Vector2(front, rear)
