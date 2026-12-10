@@ -85,6 +85,9 @@ var _toe := Vector2(0.0, 1.0)
 var _turn_in := 1.0
 var _centring := 1.0
 var _scrub_n := 0.0
+var _tyre_opt := 70.0
+var _tyre_wet := 0.0
+var wet := 0.0                  # road wetness this frame (0 dry .. 1 soaked)
 var _wheel_vis: Array[Node3D] = []
 var _calipers: Array[Node3D] = []
 var _wheel_vis_y: Array[float] = []
@@ -116,6 +119,8 @@ func setup(s: VehicleSpec) -> void:
 	_turn_in = Alignment.turn_in(b)
 	_centring = Alignment.centring(b)
 	_scrub_n = Alignment.scrub_drag(b, s.mass_kg)
+	_tyre_opt = b.stat("tires", "temp_opt", 70.0)
+	_tyre_wet = b.stat("tires", "wet", 0.0)
 	pt.setup(s.engine, s.drivetrain)
 	gear = pt.gear
 
@@ -299,6 +304,10 @@ func _physics_process(delta: float) -> void:
 	# --- Brakes & wheel forces ---
 	var fade_mu := 1.0 - brake_fade
 	var brake_total := spec.brake_force_n * brk_in * fade_mu
+	# On a wet road the tyres, not the brakes, set the limit: cap total braking at what the
+	# wet contact patch can take (the ABS/lock-up model then works within that).
+	if Atmosphere.current_wet() > 0.0:
+		brake_total = minf(brake_total, spec.mass_kg * 9.81 * spec.grip_mu * 1.05 * wet_grip_factor())
 	var split := _diff_split(wheel_force)
 	var grip_f := _tyre_grip(tyre_c.x)
 	var grip_r := _tyre_grip(tyre_c.y)
@@ -310,6 +319,15 @@ func _physics_process(delta: float) -> void:
 	var steer_frac := absf(steer) / maxf(0.01, _max_steer)
 	grip_f *= _align_grip(_cam.x - (_caster - 3.0) * 0.25 * steer_frac, _toe.x, cornering)
 	grip_r *= _align_grip(_cam.y, _toe.y, cornering)
+	wet = Atmosphere.current_wet()
+	if wet > 0.0:
+		var wg := wet_grip_factor()
+		grip_f *= wg
+		grip_r *= wg
+		# Spray and standing water pull heat out of the tyres and brakes.
+		tyre_c = tyre_c.move_toward(Vector2(ambient_c, ambient_c), delta * 0.9 * wet)
+		brake_c = move_toward(brake_c, ambient_c, delta * 2.0 * wet)
+	body.wipers_on = wet > 0.0
 	for i in _wheels.size():
 		var w := _wheels[i]
 		var share := spec.brake_bias_front if w.use_as_steering else (1.0 - spec.brake_bias_front)
@@ -364,6 +382,12 @@ func _apply_anti_roll() -> void:
 		var up := global_transform.basis.y
 		apply_force(up * f, global_transform.basis * l.position)
 		apply_force(-up * f, global_transform.basis * r.position)
+
+
+## How much of its dry grip the car has on this surface right now (rain, tread, speed).
+func wet_grip_factor() -> float:
+	var tread := spec.build.condition("tires") if spec.build.has_part("tires") else 1.0
+	return Atmosphere.wet_grip(_tyre_opt, _tyre_wet, tread, absf(speed_ms), wet)
 
 
 func _align_grip(camber: float, toe: float, cornering: float) -> float:

@@ -23,6 +23,7 @@ func start_race(ev: Dictionary, b: VehicleBuild) -> void:
 	event = ev
 	setup_session(b)
 	Atmosphere.current = String(ev.get("time", "night"))
+	Atmosphere.weather = String(ev.get("weather", "dry"))
 	var tr := RaceGen.make_track(ev)
 	var pts: PackedVector3Array = tr["points"]
 	track = ExpresswayBuilder.new()

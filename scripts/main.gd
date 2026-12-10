@@ -32,6 +32,8 @@ func _ready() -> void:
 	if args.has("time"):
 		# Debug: --time=night|dusk|dawn
 		SaveManager.set_setting("free_roam_time", String(args["time"]))
+	if args.has("weather"):
+		SaveManager.set_setting("free_roam_weather", String(args["weather"]))
 	if start == "race":
 		GameState.refresh_events()
 		var ev: Dictionary = GameState.event_offers[1]
@@ -39,6 +41,8 @@ func _ready() -> void:
 			ev["time"] = String(args["time"])
 		if args.has("rival"):
 			ev["rival_id"] = String(args["rival"])
+		if args.has("weather"):
+			ev["weather"] = String(args["weather"])
 		goto("race", ev)
 	else:
 		goto(start)

@@ -17,6 +17,7 @@ var _view_cam: ChaseCamera
 func start_free_roam(b: VehicleBuild, foot: bool = false) -> void:
 	setup_session(b)
 	Atmosphere.current = String(SaveManager.setting("free_roam_time", "night"))
+	Atmosphere.weather = String(SaveManager.setting("free_roam_weather", "dry"))
 	map = PortMap.new()
 	add_child(map)
 	map.populate_dealer(GameState.dealer_stock())
@@ -169,6 +170,7 @@ func buy(location: String, offer: Dictionary) -> String:
 func pause_options() -> Array:
 	var nxt := _next_time()
 	return [["Resume", close_pause], ["Time of day: %s → %s" % [Atmosphere.LABELS[map.atmosphere.time], Atmosphere.LABELS[nxt]], _cycle_time],
+		["Weather: %s → %s" % ["Rain" if map.atmosphere.raining else "Dry", "Dry" if map.atmosphere.raining else "Rain"], _toggle_rain],
 		["Back to garage", func() -> void: finish_session({"free_roam": true})]]
 
 
@@ -186,4 +188,10 @@ func _cycle_time() -> void:
 	SaveManager.set_setting("free_roam_time", t)
 	if car != null:
 		car.ambient_c = Atmosphere.ambient_for(t)
+	close_pause()
+
+
+func _toggle_rain() -> void:
+	map.atmosphere.set_rain(not map.atmosphere.raining)
+	SaveManager.set_setting("free_roam_weather", Atmosphere.weather)
 	close_pause()

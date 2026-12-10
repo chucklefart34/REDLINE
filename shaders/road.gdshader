@@ -44,8 +44,15 @@ void fragment() {
 	asphalt *= mix(1.0, 0.8, shoulder);
 	vec3 col = mix(asphalt, line_color, clamp(mark, 0.0, 1.0));
 	col = mix(col, edge_color, clamp(edge, 0.0, 1.0));
+	// Standing water: puddles in the low spots (large-scale noise) once the road is soaked.
+	float puddle = smoothstep(0.55, 0.62, n3 * 0.7 + n1 * 0.3) * smoothstep(0.6, 1.0, wet);
+	puddle *= 1.0 - shoulder * 0.5;
+	col *= mix(1.0, 0.45, smoothstep(0.4, 1.0, wet));   // wet asphalt is darker
+	col = mix(col, vec3(0.02, 0.022, 0.025), puddle * 0.8);
 	ALBEDO = col;
 	float paint = clamp(mark + edge, 0.0, 1.0);
-	ROUGHNESS = mix(mix(0.92, 0.55, wet * (1.0 - n1)), 0.5, paint);
+	float rough = mix(mix(0.92, 0.55, wet * (1.0 - n1)), 0.5, paint);
+	rough = mix(rough, 0.34 + n2 * 0.2, smoothstep(0.6, 1.0, wet) * 0.8);
+	ROUGHNESS = mix(rough, 0.16, puddle);
 	SPECULAR = 0.5;
 }

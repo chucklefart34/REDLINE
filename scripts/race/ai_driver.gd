@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	car.ai_steer = clampf(steer, -1.0, 1.0)
 
 	# Speed planning over the next ~150 m.
-	var mu := car.spec.grip_mu * VehicleSpec.GRIP_SCALE * 0.9
+	var mu := car.spec.grip_mu * VehicleSpec.GRIP_SCALE * 0.9 * car.wet_grip_factor()
 	var target_v := 90.0
 	var sk := skill * (1.14 if _mistake_t > 0.0 and _mistake_kind == "late_brake" else 1.0)
 	var brake_decel := 7.5 * sk
@@ -246,7 +246,8 @@ func _racecraft(delta: float, v: float) -> float:
 	if behind != null and aggression > 0.3 and _defend_lock <= 0.0:
 		var b_lat := _lat_at(behind.global_position, index)
 		var closing_b := maxf(behind.speed_ms, 0.0) - v
-		if closing_b > -1.0 and behind_along > -16.0:
+		# Defend only while they're still behind: once they're alongside, it's their corner.
+		if closing_b > -1.0 and behind_along > -16.0 and behind_along < -5.5 and beside == null:
 			_lane_target = clampf(lerpf(_base_lane, b_lat, aggression), -LANE_MAX, LANE_MAX)
 			# Clean drivers make one move and hold it; dirty ones keep reacting.
 			_defend_lock = 3.0 if personality == "clean" else 0.6

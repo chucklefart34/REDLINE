@@ -31,6 +31,10 @@ var _lamps := {"head_l": [], "head_r": [], "tail_l": [], "tail_r": []}
 var broken := {"head_l": false, "head_r": false, "tail_l": false, "tail_r": false}
 var bumper_state := {"front": 0, "rear": 0}     # 0 fitted, 1 hanging, 2 gone
 var _broken_mat: StandardMaterial3D
+var wipers: Array[Node3D] = []
+var wipers_on := false
+var _wiper_axis := Vector3.UP
+var _wiper_t := 0.0
 
 
 static func create(def: Dictionary, color: Color, stock_tire_r: float = 0.29) -> CarBody:
@@ -50,6 +54,20 @@ func P(key: String, default_value: Variant) -> Variant:
 
 func set_brake(on: bool) -> void:
 	tail_mat.emission_energy_multiplier = 5.0 if on else 1.5
+
+
+## Wipers sweep about 100 degrees and back, roughly once a second.
+func _process(delta: float) -> void:
+	if wipers.is_empty() or (not wipers_on and _wiper_t == 0.0):
+		return
+	_wiper_t += delta * 1.1
+	var ph := fmod(_wiper_t, 1.0)
+	var a := sin(ph * PI) * 1.75
+	if not wipers_on and ph < 0.05:
+		_wiper_t = 0.0
+		a = 0.0
+	for p in wipers:
+		p.basis = Basis(_wiper_axis, 0.12 + a)
 
 
 func set_headlights(on: bool) -> void:
@@ -486,9 +504,23 @@ func _details(style: String) -> void:
 	ant.rotation.x = -0.25
 	if style != "hatch":
 		_box(Vector3(_hw(gr - 0.06) * 1.7, 0.004, 0.008), Vector3(0, _top(gr - 0.06) + 0.003, gr - 0.06), _trim)
+	# Wipers pivot at their outer... er, left base and sweep across the screen in its own plane.
+	var roof_f := float(P("roof_f", 0.0))
+	var up_screen := Vector3(0, _top(roof_f) - _belt(cowl), roof_f - cowl).normalized()
+	_wiper_axis = Vector3(1, 0, 0).cross(up_screen).normalized()
+	if _wiper_axis.y < 0.0:
+		_wiper_axis = -_wiper_axis
 	for s in [-1.0, 1.0]:
-		var wiper := _box(Vector3(0.45, 0.012, 0.02), Vector3(float(s) * 0.25 - 0.1, _belt(cowl) + 0.02, cowl - 0.05), _trim)
-		wiper.rotation.y = 0.12
+		var piv := Node3D.new()
+		piv.position = Vector3(float(s) * 0.25 - 0.1 - 0.22, _belt(cowl) + 0.02, cowl - 0.05)
+		add_child(piv)
+		var wiper := MeshInstance3D.new()
+		wiper.mesh = Art.box_mesh(Vector3(0.45, 0.012, 0.02))
+		wiper.material_override = _trim
+		wiper.position = Vector3(0.22, 0, 0)
+		piv.add_child(wiper)
+		piv.basis = Basis(_wiper_axis, 0.12)
+		wipers.append(piv)
 	var seat := Art.mat("seat", Color(0.12, 0.11, 0.1), 0.0, 0.9)
 	var seat_z := lerpf(float(P("roof_f", 0.0)), rr, 0.45)
 	for s in [-0.36, 0.36]:

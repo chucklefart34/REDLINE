@@ -9,27 +9,51 @@ func _ready() -> void:
 	print("== REDLINE integration tests ==")
 	GameState.new_career("standard")
 	SaveManager.set_setting("free_roam_time", "night")
+	print("  TIME %.0f s before _test_data" % (Time.get_ticks_msec() / 1000.0))
 	await _test_data()
+	print("  TIME %.0f s before _test_spec_lessons" % (Time.get_ticks_msec() / 1000.0))
 	await _test_spec_lessons()
+	print("  TIME %.0f s before _test_diff" % (Time.get_ticks_msec() / 1000.0))
 	await _test_diff()
+	print("  TIME %.0f s before _test_drive" % (Time.get_ticks_msec() / 1000.0))
 	await _test_drive()
+	print("  TIME %.0f s before _test_turbo_drive" % (Time.get_ticks_msec() / 1000.0))
 	await _test_turbo_drive()
+	print("  TIME %.0f s before _test_thermal" % (Time.get_ticks_msec() / 1000.0))
 	await _test_thermal()
+	print("  TIME %.0f s before _test_tracks" % (Time.get_ticks_msec() / 1000.0))
 	await _test_tracks()
+	print("  TIME %.0f s before _test_economy" % (Time.get_ticks_msec() / 1000.0))
 	await _test_economy()
+	print("  TIME %.0f s before _test_damage_and_loss" % (Time.get_ticks_msec() / 1000.0))
 	await _test_damage_and_loss()
+	print("  TIME %.0f s before _test_race_loop" % (Time.get_ticks_msec() / 1000.0))
 	await _test_race_loop()
+	print("  TIME %.0f s before _test_screens" % (Time.get_ticks_msec() / 1000.0))
 	await _test_screens()
+	print("  TIME %.0f s before _test_lineup" % (Time.get_ticks_msec() / 1000.0))
 	await _test_lineup()
+	print("  TIME %.0f s before _test_powertrain" % (Time.get_ticks_msec() / 1000.0))
 	await _test_powertrain()
+	print("  TIME %.0f s before _test_tyres_brakes_arb" % (Time.get_ticks_msec() / 1000.0))
 	await _test_tyres_brakes_arb()
+	print("  TIME %.0f s before _test_engine_bay" % (Time.get_ticks_msec() / 1000.0))
 	await _test_engine_bay()
+	print("  TIME %.0f s before _test_dealership" % (Time.get_ticks_msec() / 1000.0))
 	await _test_dealership()
+	print("  TIME %.0f s before _test_visible_damage" % (Time.get_ticks_msec() / 1000.0))
 	await _test_visible_damage()
+	print("  TIME %.0f s before _test_alignment" % (Time.get_ticks_msec() / 1000.0))
 	await _test_alignment()
+	print("  TIME %.0f s before _test_garage_lift" % (Time.get_ticks_msec() / 1000.0))
 	await _test_garage_lift()
+	print("  TIME %.0f s before _test_time_of_day" % (Time.get_ticks_msec() / 1000.0))
 	await _test_time_of_day()
+	print("  TIME %.0f s before _test_rivals" % (Time.get_ticks_msec() / 1000.0))
 	await _test_rivals()
+	print("  TIME %.0f s before _test_rain" % (Time.get_ticks_msec() / 1000.0))
+	await _test_rain()
+	print("  TIME %.0f s before _test_save_roundtrip" % (Time.get_ticks_msec() / 1000.0))
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -808,4 +832,64 @@ func _test_rivals() -> void:
 	var rt := GameState.to_dict()
 	check((rt["rivals"] as Array).size() == 5, "rivals are saved")
 	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _brake_distance(b: VehicleBuild) -> float:
+	var fr := _drive_session(b)
+	await get_tree().physics_frame
+	fr.car.linear_velocity = fr.car.global_transform.basis.z * 27.0
+	for i in 30:
+		fr.car.linear_velocity = fr.car.global_transform.basis.z * 27.0
+		await get_tree().physics_frame
+	var p0 := fr.car.global_position
+	fr.car.ai_throttle = 0.0
+	fr.car.ai_brake = 1.0
+	var t := 0.0
+	while fr.car.speed_ms > 0.5 and t < 15.0:
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+	var d := fr.car.global_position.distance_to(p0)
+	fr.queue_free()
+	await get_tree().process_frame
+	return d
+
+
+func _test_rain() -> void:
+	var street := Atmosphere.wet_grip(70.0, 0.0, 1.0, 20.0, 1.0)
+	var rcomp := Atmosphere.wet_grip(92.0, 0.0, 1.0, 20.0, 1.0)
+	check(street < 1.0 and rcomp < street - 0.15, "wet: street tyres %.2f, R-comps %.2f of dry grip" % [street, rcomp])
+	check(Atmosphere.wet_grip(70.0, 0.0, 0.2, 20.0, 1.0) < street - 0.1, "bald tyres are worse in the wet")
+	check(Atmosphere.wet_grip(70.0, 0.0, 0.3, 45.0, 1.0) < Atmosphere.wet_grip(70.0, 0.0, 0.3, 20.0, 1.0) - 0.05, "worn tyres aquaplane at speed")
+	check(Atmosphere.wet_grip(92.0, 0.0, 1.0, 45.0, 0.0) == 1.0, "dry road: no change")
+	SaveManager.set_setting("free_roam_weather", "dry")
+	var dry := await _brake_distance(_fresh_build())
+	SaveManager.set_setting("free_roam_weather", "rain")
+	var wet_d := await _brake_distance(_fresh_build())
+	check(wet_d > dry * 1.15, "braking from 97 km/h: %.1f m dry, %.1f m wet" % [dry, wet_d])
+	var fr := _drive_session(_fresh_build())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(fr.map.atmosphere.raining and fr.map.atmosphere.rain.emitting, "rain falls")
+	var soaked := false
+	for k: String in Art._cache.keys():
+		if k.begins_with("road_"):
+			soaked = float((Art._cache[k] as ShaderMaterial).get_shader_parameter("wet")) >= 0.99
+	check(soaked, "road soaked")
+	check(fr.car.body.wipers_on, "wipers on")
+	var a0 := fr.car.body.wipers[0].basis
+	await get_tree().create_timer(0.3).timeout
+	check(not fr.car.body.wipers[0].basis.is_equal_approx(a0), "wipers sweep")
+	fr._toggle_rain()
+	for i in 3:
+		await get_tree().physics_frame
+	check(not fr.map.atmosphere.raining and fr.car.wet == 0.0, "rain stops from the pause menu, road grip back (raining=%s wet=%.1f weather=%s paused=%s)" % [fr.map.atmosphere.raining, fr.car.wet, Atmosphere.weather, get_tree().paused])
+	fr.queue_free()
+	SaveManager.set_setting("free_roam_weather", "dry")
+	Atmosphere.weather = "dry"
+	var offers: Array = []
+	for k in 40:
+		offers.append_array(RaceGen.make_offers(1, k))
+	var rainy := offers.filter(func(e: Dictionary) -> bool: return String(e.get("weather", "")) == "rain").size()
+	check(rainy > 10 and rainy < 60, "about a quarter of events are wet (%d of %d)" % [rainy, offers.size()])
 	await get_tree().process_frame

@@ -117,15 +117,17 @@ func _process(_delta: float) -> void:
 			slip = clampf((0.6 - w.get_skidinfo()) * 2.0, 0.0, 1.0)
 			if car.speed_ms < 1.0 and not car.wheelspin:
 				slip = 0.0
-		_emit(tyre[i], slip)
-		if slip > 0.0:
+		# In the wet every driven wheel throws up spray, more with speed.
+		var spray := clampf((absf(car.speed_ms) - 6.0) / 30.0, 0.0, 1.0) * car.wet
+		_emit(tyre[i], maxf(slip, spray), Color(1, 1, 1) if slip >= spray else Color(0.42, 0.44, 0.47))
+		if slip > 0.0 or spray > 0.0:
 			tyre[i].global_position = w.global_position - Vector3(0, w.wheel_radius * 0.8, 0)
 
 
-func _emit(p: CPUParticles3D, level: float) -> void:
+func _emit(p: CPUParticles3D, level: float, tint: Color = Color(1, 1, 1)) -> void:
 	if p == null:
 		return
 	p.emitting = level > 0.02
 	# Godot 4.3's CPUParticles3D has no amount_ratio; thicker = more opaque puffs instead.
 	var m := (p.mesh as QuadMesh).material as StandardMaterial3D
-	m.albedo_color.a = clampf(0.25 + level * 0.75, 0.0, 1.0)
+	m.albedo_color = Color(tint.r, tint.g, tint.b, clampf(0.25 + level * 0.75, 0.0, 1.0) * (0.45 if tint.r < 0.9 else 1.0))

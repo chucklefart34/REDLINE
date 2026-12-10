@@ -30,7 +30,7 @@ func build_content() -> void:
 				txt = "%s wants your car. Winner takes the loser's keys. No insurance." % Rivals.display_name(rival)
 			box.add_child(UITheme.label(txt, 15, Color(1.0, 0.45, 0.35)))
 		var tod := String(ev.get("time", "night"))
-		box.add_child(UITheme.label("%s · %d rivals · Tier %d · %s (%d°C)" % [kind, int(ev["rivals"]), int(ev["tier"]) + 1, Atmosphere.LABELS.get(tod, "Night"), int(Atmosphere.ambient_for(tod))], 15))
+		box.add_child(UITheme.label("%s · %d rivals · Tier %d · %s (%d°C)" % [kind, int(ev["rivals"]), int(ev["tier"]) + 1, Atmosphere.LABELS.get(tod, "Night") + (", rain" if String(ev.get("weather", "dry")) == "rain" else ""), int(Atmosphere.ambient_for(tod))], 15))
 		box.add_child(UITheme.label("Entry %s · Prizes %s / %s / %s · +%d rep for a win" % [UITheme.money(int(ev["entry"])), UITheme.money(int(prizes[0])), UITheme.money(int(prizes[1])), UITheme.money(int(prizes[2])), int(ev["rep"])], 15, UITheme.MINT))
 		var go := UITheme.button("Enter (%s)" % UITheme.money(int(ev["entry"])), _enter.bind(ev), 52)
 		go.disabled = not spec.drivable or not GameState.can_afford(int(ev["entry"]))

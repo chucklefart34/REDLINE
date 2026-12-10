@@ -81,6 +81,13 @@ static func road_material(deck_width: float, road_width: float) -> ShaderMateria
 	return m
 
 
+## Soaks (1.0) or dries (0.35 = night damp) every road material that's been made.
+static func set_road_wet(w: float) -> void:
+	for k: String in _cache.keys():
+		if k.begins_with("road_"):
+			(_cache[k] as ShaderMaterial).set_shader_parameter("wet", w)
+
+
 static func building_material() -> ShaderMaterial:
 	if _cache.has("building"):
 		return _cache["building"]

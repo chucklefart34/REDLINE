@@ -39,6 +39,7 @@ static func make_offers(tier: int, seed_value: int) -> Array:
 			"skill": float(info["skill"]),
 			"seed": rng.randi(),
 			"time": Atmosphere.random_time(rng),
+			"weather": Atmosphere.random_weather(rng),
 		}
 		out.append(ev)
 	return out

@@ -41,6 +41,8 @@ Sideloadly or similar.
    loser's car, no insurance. Lose and they'll race you in your old car.
 5. **Race**: pick one of three events (easy / even / stretch). Each one has its own **randomly
    generated expressway** at **night, dusk or dawn** (dawn is cold: tyres take longer to come in),
+   dry or in the **rain**: wet tarmac with puddles, spray and wipers, about 40% longer braking,
+   R-compounds turn into skates, and bald tyres aquaplane at speed,
    with a countdown, AI rivals, and laps or a point-to-point sprint.
 6. **Consequences you can see**: crashes **dent the panels** where you hit, bumpers **hang off and
    then fall on the road**, lamps smash (and light less). A holed radiator **steams**, worn pistons
@@ -51,7 +53,7 @@ Sideloadly or similar.
 7. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
    persist and unlock bigger events and better parts. Then it's back to the lot.
 8. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
-   night, dusk and dawn.
+   night, dusk and dawn, and turns the rain on or off.
 
 Difficulty: **Standard** (insurance; engines can be rebuilt), **Hardcore** (no insurance, a
 destroyed engine ends the run), **Iron Builder** (harsher wear, hidden used-car condition).

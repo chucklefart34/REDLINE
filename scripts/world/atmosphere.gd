@@ -14,6 +14,12 @@ const AMBIENT_C := {"night": 22.0, "dusk": 28.0, "dawn": 13.0}
 
 ## The time the next world build uses (set by race/free-roam sessions before building).
 static var current := "night"
+## Weather for the next world build: "dry" or "rain".
+static var weather := "dry"
+const WEATHER_LABELS := {"dry": "Dry", "rain": "Rain"}
+
+var raining := false
+var rain: CPUParticles3D
 
 var time := "night"
 var env_node: WorldEnvironment
@@ -33,7 +39,93 @@ static func create(t: String) -> Atmosphere:
 	a.sun.directional_shadow_max_distance = 140.0
 	a.add_child(a.sun)
 	a.apply(t)
+	a.set_rain(weather == "rain")
 	return a
+
+
+## Grip multiplier for a tyre on the current surface (1.0 in the dry). Street tyres have siping
+## and cope; sport tyres less so; R-compounds are nearly slicks. Worn tread is worse, and above
+## ~100 km/h a shallow tread starts to aquaplane through standing water.
+static func wet_grip(temp_opt: float, wet_stat: float, tread: float, speed_ms: float, wet: float) -> float:
+	if wet <= 0.0:
+		return 1.0
+	var base := wet_stat if wet_stat > 0.0 else clampf(0.78 - (temp_opt - 70.0) * 0.0105, 0.5, 0.85)
+	base *= lerpf(0.72, 1.0, clampf(tread, 0.0, 1.0))
+	var aqua := clampf((speed_ms - 28.0) / 25.0, 0.0, 1.0) * (1.25 - clampf(tread, 0.0, 1.0)) * 0.3
+	return lerpf(1.0, base * (1.0 - aqua), wet)
+
+
+static func random_weather(rng: RandomNumberGenerator) -> String:
+	return "rain" if rng.randf() < 0.25 else "dry"
+
+
+static func current_wet() -> float:
+	return 1.0 if weather == "rain" else 0.0
+
+
+## Overcast and pouring: greyer sky, thicker haze, a dimmer sun, a soaked road, rain streaks
+## around the camera. Call after apply() (apply re-runs it).
+func set_rain(on: bool) -> void:
+	raining = on
+	weather = "rain" if on else "dry"
+	apply(time)
+
+
+func _apply_rain() -> void:
+	var env := env_node.environment
+	var sm := env.sky.sky_material as ProceduralSkyMaterial
+	Art.set_road_wet(1.0 if raining else 0.35)
+	if raining:
+		var grey := Color(0.16, 0.17, 0.19) if time != "night" else Color(0.03, 0.03, 0.03)
+		sm.sky_top_color = sm.sky_top_color.lerp(grey, 0.7)
+		sm.sky_horizon_color = sm.sky_horizon_color.lerp(grey * 1.6, 0.65)
+		env.fog_density *= 1.7
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.3, 0.31, 0.33), 0.4)
+		env.ambient_light_energy *= 0.85
+		sun.light_energy *= 0.25
+		sun.shadow_enabled = false
+		if rain == null:
+			rain = _make_rain()
+			add_child(rain)
+		rain.emitting = true
+	else:
+		sun.shadow_enabled = true
+		if rain != null:
+			rain.emitting = false
+
+
+func _make_rain() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "Rain"
+	p.amount = 500 if OS.has_feature("mobile") else 1100
+	p.lifetime = 0.9
+	p.preprocess = 1.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(22, 1, 22)
+	p.direction = Vector3(0.08, -1, 0.05)
+	p.spread = 2.0
+	p.gravity = Vector3(0, -9.8, 0)
+	p.initial_velocity_min = 16.0
+	p.initial_velocity_max = 20.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.012, 0.55)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.albedo_color = Color(0.75, 0.78, 0.82, 0.35)
+	q.material = m
+	p.mesh = q
+	return p
+
+
+func _process(_delta: float) -> void:
+	if rain == null or not raining:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		rain.global_position = cam.global_position - cam.global_transform.basis.z * 8.0 + Vector3.UP * 14.0
 
 
 static func ambient_for(t: String) -> float:
@@ -114,6 +206,9 @@ func apply(t: String) -> void:
 			bm.set_shader_parameter("lit_ratio", 0.28)
 			bm.set_shader_parameter("glow", 2.2)
 			bm.set_shader_parameter("wall_color", Color(0.09, 0.1, 0.12))
+	if raining and time != "night":
+		lamp_k = maxf(lamp_k, 0.8)       # gloomy enough that the lamps stay on
 	lamp_head.emission_energy_multiplier = 6.0 * lamp_k
 	if pool != null:
 		pool.set_energy(lamp_k)
+	_apply_rain()
