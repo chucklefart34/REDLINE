@@ -15,6 +15,8 @@ var race_time := 0.0
 var laps := 1
 var _end_timer := 0.0
 var _finish_order := 0
+var nemesis: Dictionary = {}    # the named rival in this race (from GameState.rivals), if any
+var _nemesis_racer: Dictionary = {}
 
 
 func start_race(ev: Dictionary, b: VehicleBuild) -> void:
@@ -32,6 +34,8 @@ func start_race(ev: Dictionary, b: VehicleBuild) -> void:
 	rng.seed = int(ev["seed"]) + 77
 	var n_rivals := int(ev.get("rivals", 3))
 	var total := n_rivals + 1
+	nemesis = GameState.rival_by_id(String(ev.get("rival_id", "")))
+	var styles := AIDriver.PERSONALITIES.keys()
 	for k in total:
 		var row := k / 2
 		var lateral := 2.6 if k % 2 == 0 else -2.6
@@ -42,7 +46,9 @@ func start_race(ev: Dictionary, b: VehicleBuild) -> void:
 			car.frozen = true
 			racers.append(_racer("You", car, null, idx, true))
 		else:
-			var rb := RaceGen.rival_build(int(ev.get("tier", 0)), rng)
+			# The named rival lines up right in front of you.
+			var is_nem := not nemesis.is_empty() and k == total - 2
+			var rb := VehicleBuild.from_dict(nemesis["build"]) if is_nem else RaceGen.rival_build(int(ev.get("tier", 0)), rng)
 			var rc := CarController.new()
 			rc.setup(VehicleSpec.from_build(rb))
 			add_child(rc)
@@ -52,12 +58,45 @@ func start_race(ev: Dictionary, b: VehicleBuild) -> void:
 			add_child(ai)
 			ai.setup(rc, track.points, track.closed, track.lefts)
 			ai.skill = float(ev.get("skill", 0.88)) * rng.randf_range(0.96, 1.03)
-			ai.lane = rng.randf_range(-2.4, 2.4)
+			ai.set_lane(rng.randf_range(-2.4, 2.4))
 			ai.index = idx
 			var nm: String = RaceGen.DRIVERS[rng.randi() % RaceGen.DRIVERS.size()]
+			ai.set_personality(String(styles[rng.randi() % styles.size()]))
+			if is_nem:
+				nm = Rivals.display_name(nemesis)
+				ai.set_personality(String(nemesis["style"]))
+				ai.skill = float(nemesis["skill"])
+				_tag_car(rc, String(nemesis["tag"]).to_upper())
 			ai.name_tag = nm
-			racers.append(_racer(nm, rc, ai, idx, false))
+			var rr := _racer(nm, rc, ai, idx, false)
+			if is_nem:
+				_nemesis_racer = rr
+			racers.append(rr)
+	var all_cars: Array = []
+	for r: Dictionary in racers:
+		all_cars.append(r["car"])
+	for r: Dictionary in racers:
+		if r["ai"] != null:
+			(r["ai"] as AIDriver).others = all_cars
+	if not nemesis.is_empty():
+		var line := Rivals.intro_line(nemesis, int(ev["seed"]))
+		UIToast.pop(hud, "%s: \"%s\"" % [Rivals.display_name(nemesis), line], 5.0)
 	hud.big_text = "3"
+
+
+## Floating name over the rival's car so you know who you're fighting.
+func _tag_car(c: CarController, text: String) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UITheme.font_heading()
+	l.font_size = 64
+	l.pixel_size = 0.006
+	l.modulate = Color(1.0, 0.35, 0.25)
+	l.outline_size = 12
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = Vector3(0, 2.1, 0)
+	c.add_child(l)
 
 
 func _grid_index(row: int) -> int:
@@ -195,8 +234,11 @@ func _end_race() -> void:
 		var r: Dictionary = order[i]
 		table.append({"name": r["name"], "player": r["player"],
 			"time": _fmt_time(float(r["time"])) if bool(r["finished"]) else ("DNF" if bool(r["player"]) and dnf else "—")})
-	finish_session({"position": order.find(me) + 1 if not dnf else racers.size(), "dnf": dnf,
-		"time": race_time, "table": table, "racers": racers.size()})
+	var res := {"position": order.find(me) + 1 if not dnf else racers.size(), "dnf": dnf,
+		"time": race_time, "table": table, "racers": racers.size()}
+	if not _nemesis_racer.is_empty():
+		res["rival_pos"] = order.find(_nemesis_racer) + 1 if bool(_nemesis_racer["finished"]) else racers.size() + 1
+	finish_session(res)
 
 
 static func _fmt_time(t: float) -> String:

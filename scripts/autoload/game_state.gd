@@ -21,6 +21,8 @@ var lot_offers: Array = []
 var last_result: Dictionary = {}
 var runs_started := 0
 var _offer_counter := 0
+var rivals: Array = []
+var last_result_rival: Dictionary = {}               # named rivals (see Rivals); persist across runs
 
 
 func _ready() -> void:
@@ -63,6 +65,7 @@ func new_career(diff: String) -> void:
 	inventory.clear()
 	run = {}
 	event_offers.clear()
+	rivals = Rivals.new_roster(hash([Time.get_unix_time_from_system(), runs_started]))
 	refresh_lot()
 	save()
 
@@ -74,7 +77,49 @@ func refresh_lot() -> void:
 
 func refresh_events() -> void:
 	_offer_counter += 1
-	event_offers = RaceGen.make_offers(tier(), hash([runs_started, int(run.get("races", 0)), _offer_counter]))
+	var sd := hash([runs_started, int(run.get("races", 0)), _offer_counter])
+	event_offers = RaceGen.make_offers(tier(), sd)
+	# Named rivals turn up in some events; a rival with enough heat calls you out for pink slips.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd + 5
+	for ev: Dictionary in event_offers:
+		if rivals.is_empty() or rng.randf() > 0.6:
+			continue
+		var ri := Rivals.pick_for_event(rivals, int(ev["tier"]), rng, false)
+		if ri >= 0:
+			ev["rival_id"] = String(rivals[ri]["id"])
+	if build != null:
+		for r: Dictionary in rivals:
+			if Rivals.wants_pink_slip(r):
+				event_offers.append(Rivals.pink_slip_event(r, mini(int(r["tier"]), 3), sd + 9))
+				break
+
+
+func rival_by_id(id: String) -> Dictionary:
+	for r: Dictionary in rivals:
+		if String(r["id"]) == id:
+			return r
+	return {}
+
+
+## After winning a pink slip: keep their car (yours is sold) or sell theirs.
+func claim_pink_slip(keep_theirs: bool) -> int:
+	var pw: Dictionary = last_result.get("pink_win", {})
+	if pw.is_empty():
+		return 0
+	var theirs := VehicleBuild.from_dict(pw["build"])
+	var value := 0
+	if keep_theirs:
+		value = Economy.car_value(build)
+		earn(value)
+		build = theirs
+	else:
+		value = Economy.car_value(theirs)
+		earn(value)
+	last_result.erase("pink_win")
+	last_result["pink_claimed"] = true
+	save()
+	return value
 
 
 func buy_car(offer: Dictionary) -> bool:
@@ -136,11 +181,12 @@ func sell_car() -> int:
 
 
 ## The car is gone. Reputation and history stay; money depends on difficulty.
-func lose_car(reason: String) -> int:
+func lose_car(reason: String, insured: bool = true) -> int:
 	var payout := 0
 	if difficulty == "standard":
-		payout = int(Economy.car_value(build) * 0.3)
-		money += payout
+		if insured:
+			payout = int(Economy.car_value(build) * 0.3)
+			money += payout
 	elif difficulty == "hardcore":
 		money = int(money * 0.85)
 	else:
@@ -253,7 +299,33 @@ func apply_race_result(ev: Dictionary, result: Dictionary) -> void:
 	if not dnf:
 		run["best"] = mini(int(run.get("best", 99)), pos)
 	var lost := ""
-	if DamageModel.is_totaled(build):
+	# Named rival: update the record, hear what they think, settle any pink slip.
+	var rival := rival_by_id(String(ev.get("rival_id", "")))
+	if not rival.is_empty():
+		var you_won := not dnf and pos < int(result.get("rival_pos", 99))
+		Rivals.record_result(rival, you_won)
+		last_result_rival = {"name": Rivals.display_name(rival), "line": Rivals.outro_line(rival, you_won),
+			"record": Rivals.record_text(rival), "you_won": you_won}
+		if bool(ev.get("pink_slip", false)):
+			rival["heat"] = 0
+			if you_won:
+				last_result_rival["pink_win"] = {"build": rival["build"], "name": Rivals.display_name(rival)}
+				var rng := RandomNumberGenerator.new()
+				rng.seed = hash([rival["id"], runs_started, reputation])
+				rival["build"] = RaceGen.rival_build(int(rival["tier"]), rng).to_dict()
+				rival["car_from_you"] = false
+			else:
+				rival["build"] = build.to_dict()
+				rival["car_from_you"] = true
+				lost = "Lost the pink slip to %s" % Rivals.display_name(rival)
+	else:
+		last_result_rival = {}
+	var prng := RandomNumberGenerator.new()
+	prng.seed = hash([reputation, run.get("races", 0)])
+	Rivals.progress(rivals, tier(), prng)
+	if lost != "":
+		pass
+	elif DamageModel.is_totaled(build):
 		lost = "Totaled in a crash"
 	elif DamageModel.engine_destroyed(build) and difficulty != "standard":
 		lost = "Engine destroyed"
@@ -262,8 +334,12 @@ func apply_race_result(ev: Dictionary, result: Dictionary) -> void:
 	last_result["rep"] = rep
 	last_result["event"] = ev
 	last_result["lost"] = lost
+	if not last_result_rival.is_empty():
+		last_result["rival"] = last_result_rival.duplicate()
+		if last_result_rival.has("pink_win"):
+			last_result["pink_win"] = last_result_rival["pink_win"]
 	if lost != "":
-		last_result["payout"] = lose_car(lost)
+		last_result["payout"] = lose_car(lost, not bool(ev.get("pink_slip", false)))
 	else:
 		refresh_events()
 		save()
@@ -275,7 +351,7 @@ func to_dict() -> Dictionary:
 	return {"money": money, "reputation": reputation, "difficulty": difficulty,
 		"build": build.to_dict() if build != null else {}, "inventory": inventory, "run": run,
 		"history": history, "events": event_offers, "lot": lot_offers, "runs_started": runs_started,
-		"offer_counter": _offer_counter}
+		"offer_counter": _offer_counter, "rivals": rivals}
 
 
 func save() -> void:
@@ -301,6 +377,9 @@ func load_state() -> void:
 	lot_offers = g.get("lot", [])
 	runs_started = int(g.get("runs_started", 0))
 	_offer_counter = int(g.get("offer_counter", 0))
+	rivals = g.get("rivals", [])
+	if rivals.is_empty():
+		rivals = Rivals.new_roster(hash([runs_started, reputation]))
 	if build == null and lot_offers.is_empty():
 		refresh_lot()
 	if build != null and event_offers.is_empty():

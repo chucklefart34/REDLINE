@@ -29,6 +29,7 @@ func _ready() -> void:
 	await _test_alignment()
 	await _test_garage_lift()
 	await _test_time_of_day()
+	await _test_rivals()
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -710,7 +711,7 @@ func _test_time_of_day() -> void:
 	add_child(a)
 	check(a.sun.visible and a.sun.light_color.g < 0.7, "dusk: low orange sun")
 	a.apply("dawn")
-	check(a.env_node.environment.fog_density > 0.005, "dawn: morning mist")
+	check(a.env_node.environment.fog_density > 0.0035, "dawn: morning mist")
 	check(float(Art.building_material().get_shader_parameter("lit_ratio")) < 0.2, "dawn: most windows dark")
 	a.apply("night")
 	check(not a.sun.visible and float(Art.building_material().get_shader_parameter("lit_ratio")) > 0.25, "night: no sun, city lit")
@@ -728,4 +729,83 @@ func _test_time_of_day() -> void:
 	fr.queue_free()
 	SaveManager.set_setting("free_roam_time", "night")
 	Atmosphere.current = "night"
+	await get_tree().process_frame
+
+
+func _test_rivals() -> void:
+	GameState.new_career("standard")
+	check(GameState.rivals.size() == 5, "five named rivals on the roster")
+	check(AIDriver.mistake_rate(0.25, 1.0) > 5.0 * AIDriver.mistake_rate(0.95, 1.0), "nervous drivers crack under pressure far more than steady ones")
+	check(AIDriver.mistake_rate(0.25, 0.0) < 0.01, "no pressure, almost no mistakes")
+	GameState.buy_car({"price": 0, "build": _fresh_build().to_dict()})
+	# A race with Kaz (dirty) in it; the player car is driven by an AI too.
+	var ev := {"tier": 0, "title": "Test Sprint", "type": "sprint", "laps": 1, "length_m": 1900.0, "entry": 0,
+		"prizes": [900, 500, 250], "rep": 20, "rivals": 3, "skill": 0.85, "seed": 4242, "rival_id": "kaz", "time": "night"}
+	var rs := RaceSession.new()
+	add_child(rs)
+	rs.start_race(ev, GameState.build)
+	check(not rs.nemesis.is_empty() and String(rs._nemesis_racer["name"]).contains("Redzone"), "named rival is on the grid")
+	var nem_ai: AIDriver = rs._nemesis_racer["ai"]
+	check(nem_ai.personality == "dirty" and nem_ai.aggression > 0.8, "rival drives with their personality")
+	check(nem_ai.others.size() == 4, "AI sees every car in the race")
+	# Make the back-row AI much quicker than the front row so it has to get past.
+	var slow: AIDriver = rs.racers[0]["ai"]
+	var fast: AIDriver = rs.racers[2]["ai"]
+	slow.skill = 0.45
+	slow.set_personality("clean")
+	fast.skill = 1.0
+	fast.set_personality("steady")
+	var pai := AIDriver.new()
+	rs.add_child(pai)
+	pai.setup(rs.car, rs.track.points, rs.track.closed, rs.track.lefts)
+	pai.index = int(rs.racers[3]["index"])
+	var holder: Array = []
+	rs.exit_requested.connect(_on_race_exit.bind(holder))
+	var t := 0.0
+	var modes := {}
+	while holder.is_empty() and t < 150.0:
+		await get_tree().physics_frame
+		t += 1.0 / 120.0
+		for r: Dictionary in rs.racers:
+			if r["ai"] != null:
+				modes[(r["ai"] as AIDriver).mode] = true
+	check(fast.overtakes_tried > 0, "quick driver goes for overtakes (%d tries)" % fast.overtakes_tried)
+	var order := rs.standings()
+	check(order.find(rs.racers[2]) < order.find(rs.racers[0]), "and gets past the slow car")
+	check(modes.has("overtake") and modes.has("defend"), "AI overtakes and defends during a race (%s)" % str(modes.keys()))
+	if not holder.is_empty():
+		var result: Dictionary = holder[0]
+		check(result.has("rival_pos"), "result records where the rival finished (P%d)" % int(result.get("rival_pos", 0)))
+		GameState.apply_race_result(ev, result)
+		var kaz := GameState.rival_by_id("kaz")
+		check(int(kaz["met"]) == 1 and int(kaz["heat"]) == 1, "rival remembers the race")
+		check(GameState.last_result.has("rival") and String(GameState.last_result["rival"]["line"]) != "", "rival has something to say afterwards")
+	rs.queue_free()
+	await get_tree().process_frame
+	# Enough heat -> pink slip offered. Winning hands you their keys.
+	var kaz2 := GameState.rival_by_id("kaz")
+	kaz2["heat"] = Rivals.PINK_HEAT
+	GameState.refresh_events()
+	var pink: Dictionary = {}
+	for e: Dictionary in GameState.event_offers:
+		if bool(e.get("pink_slip", false)):
+			pink = e
+	check(not pink.is_empty() and int(pink["entry"]) == 0, "a heated rival calls you out for pink slips")
+	var their_vid := String(kaz2["build"]["vehicle_id"])
+	GameState.apply_race_result(pink, {"position": 1, "dnf": false, "rival_pos": 2, "time": 100.0, "racers": 2})
+	check(GameState.last_result.has("pink_win"), "win the pink slip")
+	var m0 := GameState.money
+	GameState.claim_pink_slip(true)
+	check(GameState.build.vehicle_id == their_vid and GameState.money > m0, "keep their car, sell yours")
+	check(int(GameState.rival_by_id("kaz")["heat"]) == 0, "rivalry cools after a pink slip")
+	# Lose one and they drive off in your car, no insurance.
+	var mine := GameState.build.vehicle_id
+	GameState.rival_by_id("kaz")["heat"] = Rivals.PINK_HEAT
+	var m1 := GameState.money
+	GameState.apply_race_result(Rivals.pink_slip_event(GameState.rival_by_id("kaz"), 0, 77), {"position": 2, "dnf": false, "rival_pos": 1, "time": 100.0, "racers": 2})
+	check(GameState.build == null and GameState.money == m1, "lose a pink slip: car gone, no insurance (%d -> %d)" % [m1, GameState.money])
+	check(String(GameState.rival_by_id("kaz")["build"]["vehicle_id"]) == mine and bool(GameState.rival_by_id("kaz")["car_from_you"]), "the rival now drives your old car")
+	var rt := GameState.to_dict()
+	check((rt["rivals"] as Array).size() == 5, "rivals are saved")
+	GameState.new_career("standard")
 	await get_tree().process_frame

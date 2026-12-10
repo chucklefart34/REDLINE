@@ -31,6 +31,20 @@ func build_content() -> void:
 		content.add_child(UITheme.label("Prize %s · +%d reputation · time %s" % [UITheme.money(int(r.get("prize", 0))), int(r.get("rep", 0)), RaceSession._fmt_time(float(r.get("time", 0.0)))], 18, UITheme.MINT))
 		for row: Dictionary in r.get("table", []):
 			content.add_child(UITheme.label("%s %s" % [String(row["name"]).rpad(14), String(row["time"])], 16, UITheme.ACCENT if bool(row["player"]) else Color(1, 1, 1, 0.75)))
+	var rv: Dictionary = r.get("rival", {})
+	if not rv.is_empty():
+		sep()
+		content.add_child(UITheme.label(String(rv["name"]).to_upper(), 20, Color(1.0, 0.4, 0.3)))
+		content.add_child(UITheme.label("\"%s\"" % String(rv["line"]), 18))
+		content.add_child(UITheme.label(String(rv["record"]), 15, Color(1, 1, 1, 0.6)))
+	var pw: Dictionary = r.get("pink_win", {})
+	if not pw.is_empty() and GameState.build != null:
+		sep()
+		content.add_child(UITheme.label("YOU WON THE PINK SLIP", 24, UITheme.MINT))
+		var theirs := VehicleBuild.from_dict(pw["build"])
+		content.add_child(UITheme.label("%s hands over the keys to a %s. Worth about %s; yours is worth about %s." % [String(pw["name"]), theirs.display_name(), UITheme.money(Economy.car_value(theirs)), UITheme.money(Economy.car_value(GameState.build))], 16))
+		content.add_child(UITheme.button("Keep their car (sell mine)", func() -> void: _pink(true), 54))
+		content.add_child(UITheme.button("Sell their car", func() -> void: _pink(false), 54))
 	sep()
 	content.add_child(UITheme.label("MECHANIC'S REPORT", 20, UITheme.ACCENT))
 	var any := false
@@ -51,3 +65,9 @@ func build_content() -> void:
 		content.add_child(UITheme.button("Main menu", func() -> void: goto("menu"), 52))
 	else:
 		content.add_child(UITheme.button("Walk to the used car lot", func() -> void: goto("free", {"on_foot": true}), 60))
+
+
+func _pink(keep: bool) -> void:
+	var v := GameState.claim_pink_slip(keep)
+	UIToast.pop(self, ("Your old car sold for %s. Enjoy the new ride." if keep else "Sold their car for %s.") % UITheme.money(v), 4.0)
+	rebuild()

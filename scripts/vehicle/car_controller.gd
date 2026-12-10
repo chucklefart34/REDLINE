@@ -219,7 +219,8 @@ func _physics_process(delta: float) -> void:
 			_grind_t = 0.4
 			GameInput.rumble(0.6, 0.2, 0.15)
 	elif auto_transmission:
-		_auto_reverse_logic(thr_in, brk_in, delta)
+		if not frozen:      # held on the line: stay in first, don't drop into reverse
+			_auto_reverse_logic(thr_in, brk_in, delta)
 		if pt.gear == -1:
 			var t := thr_in
 			thr_in = brk_in

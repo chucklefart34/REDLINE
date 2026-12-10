@@ -22,7 +22,7 @@ static func attach(c: CarController, wheels: Array[VehicleWheel3D]) -> CarFx:
 	var bp: Dictionary = c.spec.build.def.get("body", {})
 	var L := float(bp.get("L", 2.22))
 	fx.steam = fx._emitter(Color(0.92, 0.94, 0.96, 0.5), 0.5, 1.6, Vector3(0, 0.62, L - 0.15), Vector3(0, 1.6, 0.4), 40)
-	fx.exhaust = fx._emitter(Color(0.55, 0.6, 0.68, 0.45), 0.35, 1.5, Vector3(-0.37, 0.24, -L - 0.12), Vector3(0, 0.3, -1.5), 40)
+	fx.exhaust = fx._emitter(Color(0.45, 0.5, 0.62, 0.3), 0.35, 1.5, Vector3(-0.37, 0.24, -L - 0.12), Vector3(0, 0.3, -1.5), 40)
 	fx.bay_smoke = fx._emitter(Color(0.08, 0.08, 0.08, 0.7), 0.6, 2.4, Vector3(0, 0.7, L - 0.7), Vector3(0, 2.2, 0), 50)
 	for w in wheels:
 		if not w.use_as_traction and w.use_as_steering:

@@ -33,18 +33,24 @@ Sideloadly or similar.
    cornering sweet spot, and more costs braking grip and eats the inside edges of the tyres. Lowering
    pulls camber in by itself; stock bolts only adjust ±0.5°, and coilovers with camber plates unlock
    the full range.
-4. **Race**: pick one of three events (easy / even / stretch). Each one has its own **randomly
+4. **Rivals**: the AI overtakes (commits to a side, tries the other if you shut the door), defends
+   its line, and makes mistakes under pressure: brakes too late, lifts, twitches. Drivers are clean,
+   dirty (they lean on you), nervous (they crack when you sit on their bumper) or steady. Five
+   **named rivals** recur across runs, remember your record, talk before and after, climb tiers with
+   you, and once the heat is high enough they call you out for a **pink slip**: winner takes the
+   loser's car, no insurance. Lose and they'll race you in your old car.
+5. **Race**: pick one of three events (easy / even / stretch). Each one has its own **randomly
    generated expressway** at **night, dusk or dawn** (dawn is cold: tyres take longer to come in),
    with a countdown, AI rivals, and laps or a point-to-point sprint.
-5. **Consequences you can see**: crashes **dent the panels** where you hit, bumpers **hang off and
+6. **Consequences you can see**: crashes **dent the panels** where you hit, bumpers **hang off and
    then fall on the road**, lamps smash (and light less). A holed radiator **steams**, worn pistons
    **smoke**, and spinning or locked tyres smoke. Underneath, crashes damage whatever's in that corner
    of the car. Worn timing belts snap, unmanaged boost detonates, overheating blows head gaskets, too
    much torque breaks rods, and every race wears tyres, brakes and the engine. The mechanic's report
    explains it all. A body repair straightens the panels.
-6. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
+7. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
    persist and unlock bigger events and better parts. Then it's back to the lot.
-7. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
+8. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
    night, dusk and dawn.
 
 Difficulty: **Standard** (insurance; engines can be rebuilt), **Hardcore** (no insurance, a

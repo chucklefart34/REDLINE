@@ -86,9 +86,9 @@ func apply(t: String) -> void:
 			env.ambient_light_color = Color(0.56, 0.6, 0.7)
 			env.ambient_light_energy = 1.0
 			env.fog_light_color = Color(0.55, 0.6, 0.68)
-			env.fog_density = 0.0055
-			env.fog_sky_affect = 0.5
-			env.tonemap_exposure = 1.0
+			env.fog_density = 0.0038
+			env.fog_sky_affect = 0.4
+			env.tonemap_exposure = 0.92
 			sun.visible = true
 			sun.light_color = Color(1.0, 0.8, 0.62)
 			sun.light_energy = 0.9

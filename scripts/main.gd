@@ -37,6 +37,8 @@ func _ready() -> void:
 		var ev: Dictionary = GameState.event_offers[1]
 		if args.has("time"):
 			ev["time"] = String(args["time"])
+		if args.has("rival"):
+			ev["rival_id"] = String(args["rival"])
 		goto("race", ev)
 	else:
 		goto(start)

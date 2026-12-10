@@ -23,6 +23,12 @@ func build_content() -> void:
 		box.add_child(UITheme.label(String(ev["title"]), 19, UITheme.ACCENT))
 		var kind := "%d-lap circuit, %.1f km/lap" % [int(ev["laps"]), float(ev["length_m"]) / 1000.0] if String(ev["type"]) == "circuit" else "Point-to-point sprint, %.1f km" % (float(ev["length_m"]) / 1000.0)
 		var prizes: Array = ev["prizes"]
+		var rival := GameState.rival_by_id(String(ev.get("rival_id", "")))
+		if not rival.is_empty():
+			var txt := "RIVAL: %s · %s · %s" % [Rivals.display_name(rival), Rivals.style_label(rival), Rivals.record_text(rival)]
+			if bool(ev.get("pink_slip", false)):
+				txt = "%s wants your car. Winner takes the loser's keys. No insurance." % Rivals.display_name(rival)
+			box.add_child(UITheme.label(txt, 15, Color(1.0, 0.45, 0.35)))
 		var tod := String(ev.get("time", "night"))
 		box.add_child(UITheme.label("%s · %d rivals · Tier %d · %s (%d°C)" % [kind, int(ev["rivals"]), int(ev["tier"]) + 1, Atmosphere.LABELS.get(tod, "Night"), int(Atmosphere.ambient_for(tod))], 15))
 		box.add_child(UITheme.label("Entry %s · Prizes %s / %s / %s · +%d rep for a win" % [UITheme.money(int(ev["entry"])), UITheme.money(int(prizes[0])), UITheme.money(int(prizes[1])), UITheme.money(int(prizes[2])), int(ev["rep"])], 15, UITheme.MINT))
