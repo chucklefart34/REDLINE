@@ -3015,6 +3015,135 @@
    },
    "info": "Close ratios, very fast shifts, handles huge torque.",
    "gen": true
+  },
+  {
+   "id": "hk16_turbo_tr32",
+   "slot": "forced_induction",
+   "name": "Takuma TR32 big turbo kit",
+   "brand": "takuma",
+   "price": 4200,
+   "weight": 17,
+   "quality": 5,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.8,
+    "default_boost": 0.9,
+    "spool_start": 3900,
+    "spool_full": 5800,
+    "compressor_hp": 430,
+    "lag": 1.7,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Enormous for a 1.6: nothing below 4,000 rpm, then everything. Needs 550 cc injectors, forged internals and a tunable ECU.",
+   "gen": true
+  },
+  {
+   "id": "hk16_inj_550",
+   "slot": "injectors",
+   "name": "Vexel 550 cc injectors",
+   "brand": "vexel",
+   "price": 480,
+   "weight": 0.5,
+   "quality": 3,
+   "fits": [
+    "hk16"
+   ],
+   "stats": {
+    "cc_min": 550
+   },
+   "info": "Fuel for serious boost. Needs a tunable ECU.",
+   "gen": true
+  },
+  {
+   "id": "ak20_turbo_bb",
+   "slot": "forced_induction",
+   "name": "Takuma ball-bearing T25 turbo",
+   "brand": "takuma",
+   "price": 2600,
+   "weight": 13,
+   "quality": 4,
+   "fits": [
+    "ak20"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.1,
+    "default_boost": 0.7,
+    "spool_start": 2100,
+    "spool_full": 3200,
+    "compressor_hp": 290,
+    "lag": 0.5,
+    "needs_turbo_manifold": 1
+   },
+   "info": "Same size as stock, ball bearings: spools 500 rpm sooner and answers the throttle faster.",
+   "gen": true
+  },
+  {
+   "id": "kg25_turbo_single",
+   "slot": "forced_induction",
+   "name": "Takuma TR45 single-turbo conversion",
+   "brand": "takuma",
+   "price": 6200,
+   "weight": 24,
+   "quality": 5,
+   "fits": [
+    "kg25"
+   ],
+   "stats": {
+    "type": 1,
+    "max_boost": 1.7,
+    "default_boost": 0.9,
+    "spool_start": 3900,
+    "spool_full": 5600,
+    "compressor_hp": 780,
+    "lag": 1.6,
+    "needs_turbo_manifold": 1
+   },
+   "info": "One huge turbo instead of two small ones. 600+ hp potential, a dead zone below 4,000 rpm. Built bottom end strongly advised.",
+   "gen": true
+  },
+  {
+   "id": "gripline_aqua_195_55_15",
+   "slot": "tires",
+   "name": "Gripline Aqua 195/55 R15",
+   "brand": "gripline",
+   "price": 560,
+   "weight": 37,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "width_mm": 195,
+    "aspect": 55,
+    "rim_in": 15,
+    "grip": 0.97,
+    "temp_opt": 62,
+    "wet": 0.95
+   },
+   "info": "Rain tyre: deep grooves clear water, so it barely notices a wet road. Soft: overheats and wears fast in the dry.",
+   "gen": true
+  },
+  {
+   "id": "gripline_aqua_215_45_16",
+   "slot": "tires",
+   "name": "Gripline Aqua 215/45 R16",
+   "brand": "gripline",
+   "price": 680,
+   "weight": 39,
+   "quality": 3,
+   "fits": [],
+   "stats": {
+    "width_mm": 215,
+    "aspect": 45,
+    "rim_in": 16,
+    "grip": 0.99,
+    "temp_opt": 62,
+    "wet": 0.95
+   },
+   "info": "Rain tyre: deep grooves clear water, so it barely notices a wet road. Soft: overheats and wears fast in the dry.",
+   "gen": true
   }
  ]
 }

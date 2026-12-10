@@ -163,6 +163,28 @@ VEHICLES = [
 ]
 
 
+# Late-career parts: bigger turbo kits per engine, fuel to match, and rain tyres.
+BIG_KITS = [
+    P("hk16_turbo_tr32", "forced_induction", "Takuma TR32 big turbo kit", "takuma", 4200, 17, 5, ["hk16"],
+      {"type": 1, "max_boost": 1.8, "default_boost": 0.9, "spool_start": 3900, "spool_full": 5800, "compressor_hp": 430, "lag": 1.7, "needs_turbo_manifold": 1},
+      "Enormous for a 1.6: nothing below 4,000 rpm, then everything. Needs 550 cc injectors, forged internals and a tunable ECU."),
+    P("hk16_inj_550", "injectors", "Vexel 550 cc injectors", "vexel", 480, 0.5, 3, ["hk16"],
+      {"cc_min": 550}, "Fuel for serious boost. Needs a tunable ECU."),
+    P("ak20_turbo_bb", "forced_induction", "Takuma ball-bearing T25 turbo", "takuma", 2600, 13, 4, ["ak20"],
+      {"type": 1, "max_boost": 1.1, "default_boost": 0.7, "spool_start": 2100, "spool_full": 3200, "compressor_hp": 290, "lag": 0.5, "needs_turbo_manifold": 1},
+      "Same size as stock, ball bearings: spools 500 rpm sooner and answers the throttle faster."),
+    P("kg25_turbo_single", "forced_induction", "Takuma TR45 single-turbo conversion", "takuma", 6200, 24, 5, ["kg25"],
+      {"type": 1, "max_boost": 1.7, "default_boost": 0.9, "spool_start": 3900, "spool_full": 5600, "compressor_hp": 780, "lag": 1.6, "needs_turbo_manifold": 1},
+      "One huge turbo instead of two small ones. 600+ hp potential, a dead zone below 4,000 rpm. Built bottom end strongly advised."),
+    P("gripline_aqua_195_55_15", "tires", "Gripline Aqua 195/55 R15", "gripline", 560, 37, 3, [],
+      {"width_mm": 195, "aspect": 55, "rim_in": 15, "grip": 0.97, "temp_opt": 62, "wet": 0.95},
+      "Rain tyre: deep grooves clear water, so it barely notices a wet road. Soft: overheats and wears fast in the dry."),
+    P("gripline_aqua_215_45_16", "tires", "Gripline Aqua 215/45 R16", "gripline", 680, 39, 3, [],
+      {"width_mm": 215, "aspect": 45, "rim_in": 16, "grip": 0.99, "temp_opt": 62, "wet": 0.95},
+      "Rain tyre: deep grooves clear water, so it barely notices a wet road. Soft: overheats and wears fast in the dry."),
+]
+
+
 def main():
     data = json.load(open(PARTS))
     data["brands"]["akira"] = {"name": "Akira Motors", "kind": "OEM"}
@@ -191,7 +213,7 @@ def main():
     kes, kes_stock = platform("kestrel", "Kestrel", dict(brand="hoshino", exhaust=122, rad=75, trans_w=30,
         ratios=[3.587, 2.022, 1.384, 1.0, 0.861], trans_tq=220, clutch=180, diff_name="-", fd=4.3, lsd=0.0,
         sf=24, sr=20, rotor=242, rim=14, arb_f=16, arb_r=8))
-    gen += mira + ves + stra + [p for p in kes if p["slot"] == "sway_bars"] + UNIVERSAL
+    gen += mira + ves + stra + [p for p in kes if p["slot"] == "sway_bars"] + UNIVERSAL + BIG_KITS
     # Upgrades that physically fit every platform.
     for pid in ["takuma_catback_225", "polar_radiator_2row", "stancelab_lowering_springs", "stancelab_coilover_springs",
                 "stancelab_dampers_sport", "ironbridge_pads_sport", "takuma_clutch_stage2", "polar_ic_small", "polar_ic_fmic",

@@ -18,6 +18,8 @@ var paint := Color(0.86, 0.85, 0.8)
 var mileage_km := 0.0
 ## Where the body has been hit, 0..1 per zone. Drives the dents, hanging bumpers and broken lights
 ## you see on the car. Reset by a body repair.
+## Engine family swapped in ("" = factory engine). See EngineSwaps.
+var engine_swap := ""
 var dents := {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
 ## Suspension knocked out of line by hits: degrees of toe-out per corner (fl, fr, rl, rr). Bent
 ## arms pull the car to one side and scrub tyres until a body shop straightens them.
@@ -44,6 +46,10 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 	var b := VehicleBuild.new()
 	b.vehicle_id = id
 	b.def = PartsDatabase.get_vehicle(id)
+	b.engine_swap = String(d.get("engine_swap", ""))
+	if b.engine_swap != "":
+		b.def = b.def.duplicate()
+		b.def["engine_family"] = b.engine_swap
 	var inst: Dictionary = d.get("installed", {})
 	for slot: String in inst.keys():
 		var e: Dictionary = inst[slot]
@@ -70,7 +76,7 @@ static func from_dict(d: Dictionary) -> VehicleBuild:
 
 
 func to_dict() -> Dictionary:
-	return {"vehicle_id": vehicle_id, "installed": installed.duplicate(true), "tune": tune.duplicate(true),
+	return {"vehicle_id": vehicle_id, "engine_swap": engine_swap, "installed": installed.duplicate(true), "tune": tune.duplicate(true),
 		"body": body_condition, "mileage_km": mileage_km, "dents": dents.duplicate(), "bent": bent.duplicate(), "paint": [paint.r, paint.g, paint.b]}
 
 

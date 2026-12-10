@@ -55,6 +55,8 @@ func _ready() -> void:
 	await _test_rain()
 	print("  TIME %.0f s before _test_damage_depth" % (Time.get_ticks_msec() / 1000.0))
 	await _test_damage_depth()
+	print("  TIME %.0f s before _test_progression" % (Time.get_ticks_msec() / 1000.0))
+	await _test_progression()
 	print("  TIME %.0f s before _test_save_roundtrip" % (Time.get_ticks_msec() / 1000.0))
 	await _test_save_roundtrip()
 	print("RESULT: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
@@ -943,5 +945,60 @@ func _test_damage_depth() -> void:
 	vr.bent["rr"] = 2.0
 	check(float(VehicleBuild.from_dict(vr.to_dict()).bent["rr"]) == 2.0, "bent arms are saved")
 	check(Economy.panel_cost(vr) > Economy.body_repair_cost(vr.body_condition), "dents cost panel work even when the chassis is fine")
+	GameState.new_career("standard")
+	await get_tree().process_frame
+
+
+func _test_progression() -> void:
+	# Engine swap: twin-turbo six into a Kestrel.
+	GameState.new_career("standard")
+	GameState.buy_car({"price": 0, "build": VehicleBuild.create_stock("hoshino_kestrel_87").to_dict()})
+	GameState.money = 50000
+	var before := VehicleSpec.from_build(GameState.build)
+	check(EngineSwaps.available(GameState.build).has("kg25") and EngineSwaps.available(GameState.build).has("ak20"), "Kestrel can take the AK20 or KG25")
+	check(EngineSwaps.available(VehicleBuild.create_stock("hoshino_mira_89")).is_empty(), "front-drive Mira can't take a rear-drive swap")
+	var price := EngineSwaps.price("kg25")
+	check(GameState.install_swap("kg25"), "swap the KG25 in ($%d)" % price)
+	var after := VehicleSpec.from_build(GameState.build)
+	check(after.engine.complete and after.engine.cylinders == 6, "Kestrel now has an I6 (%d cyl)" % after.engine.cylinders)
+	check(after.engine.peak_hp() > before.engine.peak_hp() * 1.45, "power (stock Kestrel exhaust and no intercooler hold it back) %d -> %d hp" % [int(before.engine.peak_hp()), int(after.engine.peak_hp())])
+	check(after.drivable, "swapped car is drivable")
+	check(after.engine.peak_torque_nm > GameState.build.stat("transmission", "torque_limit", 9999.0), "stock Kestrel gearbox is now the weak link")
+	var rt := VehicleBuild.from_dict(GameState.build.to_dict())
+	check(rt.engine_swap == "kg25" and VehicleSpec.from_build(rt).engine.cylinders == 6, "swap survives save/load")
+	var shop_turbos := PartsDatabase.compatible_parts("forced_induction", rt.def).map(func(p: Dictionary) -> String: return String(p["id"]))
+	check(shop_turbos.has("kg25_turbo_single") and not shop_turbos.has("takuma_tr25_turbo"), "shop now sells parts for the new engine")
+	var fr := _drive_session(GameState.build)
+	fr.car.ai_throttle = 1.0
+	var p0 := fr.car.global_position
+	for i in 480:
+		await get_tree().physics_frame
+	check(fr.car.global_position.distance_to(p0) > 25.0, "swapped Kestrel drives (%.0f m in 4 s)" % fr.car.global_position.distance_to(p0))
+	fr.queue_free()
+	await get_tree().process_frame
+	# Rain tyres
+	check(Atmosphere.wet_grip(62.0, 0.95, 1.0, 20.0, 1.0) > Atmosphere.wet_grip(80.0, 0.0, 1.0, 20.0, 1.0) + 0.15, "rain tyres keep grip in the wet")
+	# Career arc: fifth tier, legends builds
+	check(RaceGen.TIERS.size() == 5, "five tiers up to Shutoko Legends")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var legend := VehicleSpec.from_build(RaceGen.rival_build(4, rng))
+	check(legend.engine.peak_hp() > 280.0 and legend.drivable, "legend-tier rivals bring %d hp" % int(legend.engine.peak_hp()))
+	# The Midnight Crown
+	GameState.reputation = 800
+	check(not bool(GameState.crown_requirements()["ready"]), "crown locked until every rival is beaten")
+	for r: Dictionary in GameState.rivals:
+		r["your_wins"] = 1
+	check(bool(GameState.crown_requirements()["ready"]), "crown unlocked")
+	check(GameState.start_crown() and GameState.event_offers.size() == 1 and bool(GameState.event_offers[0]["crown"]), "series starts: only the crown round on offer")
+	for rnd in 3:
+		var ev: Dictionary = GameState.event_offers[0]
+		check(String(ev["rival_id"]) == "gen", "round %d against Gen" % (rnd + 1))
+		GameState.apply_race_result(ev, {"position": 1, "dnf": false, "rival_pos": 2, "time": 100.0, "racers": 6})
+	check(int(GameState.career["crowns"]) == 1 and GameState.series.is_empty(), "win the series on points: crowned")
+	check(GameState.last_result.has("crown") and bool(GameState.last_result["crown"]["won"]), "results screen gets the crown")
+	check(GameState.event_offers.size() >= 3, "normal events resume")
+	var d := GameState.to_dict()
+	check(int(d["career"]["crowns"]) == 1, "career record saved")
 	GameState.new_career("standard")
 	await get_tree().process_frame

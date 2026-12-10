@@ -22,6 +22,10 @@ func build_content() -> void:
 	sep()
 	var tier_name: String = RaceGen.TIERS[GameState.tier()]["name"]
 	content.add_child(UITheme.label("%s   ·   Rep %d (%s)   ·   %s" % [UITheme.money(GameState.money), GameState.reputation, tier_name, GameState.difficulty.capitalize()], 18, UITheme.MINT))
+	var c := GameState.career
+	var nxt := (GameState.tier() + 1) * GameState.REP_PER_TIER
+	var next_txt := "next tier at %d rep" % nxt if GameState.tier() < RaceGen.TIERS.size() - 1 else ("Midnight Crown at %d rep" % GameState.CROWN_REP if GameState.reputation < GameState.CROWN_REP else "the Midnight Crown is waiting")
+	content.add_child(UITheme.label("Career: %d races, %d wins, %d crowns · %s" % [int(c["races"]), int(c["wins"]), int(c["crowns"]), next_txt], 15, Color(1, 1, 1, 0.6)))
 	var b := GameState.build
 	if b != null:
 		var s := VehicleSpec.from_build(b)

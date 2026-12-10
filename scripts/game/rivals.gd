@@ -129,7 +129,7 @@ static func pink_slip_event(r: Dictionary, tier: int, seed_value: int) -> Dictio
 		"laps": 1,
 		"length_m": 4200.0,
 		"entry": 0,
-		"prizes": [0, 0],
+		"prizes": [0, 0, 0],
 		"rep": 60,
 		"rivals": 1,
 		"skill": float(r["skill"]),

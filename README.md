@@ -28,7 +28,11 @@ Sideloadly or similar.
    show in x-ray). Put the car on the **scissor lift** and take a **wheel off** to see the spring,
    damper, disc and caliper. New parts drop into place with a fit animation. Repair, buy and fit
    upgrades with before/after numbers, store and sell old parts, and read the mechanic's inspection.
-3. **Tune**: boost, rev limit, final drive and gear ratios (with the right parts), plus **wheel
+3. **Engine swaps**: drop the Vesper's AK20 turbo four or the Strada's KG25 twin-turbo six into
+   another rear-drive chassis (Shop → Engine swap). The used engine comes with its ECU and turbos;
+   the gearbox, clutch, exhaust and cooling don't, and they become the weak links. Late-career parts
+   include big single-turbo kits, a ball-bearing turbo, 550 cc injectors and rain tyres.
+3b. **Tune**: boost, rev limit, final drive and gear ratios (with the right parts), plus **wheel
    alignment**: camber, toe and caster. Camber visibly tilts the wheels; about -2.5° is the
    cornering sweet spot, and more costs braking grip and eats the inside edges of the tyres. Lowering
    pulls camber in by itself; stock bolts only adjust ±0.5°, and coilovers with camber plates unlock
@@ -53,9 +57,12 @@ Sideloadly or similar.
    of the car. Worn timing belts snap, unmanaged boost detonates, overheating blows head gaskets, too
    much torque breaks rods, and every race wears tyres, brakes and the engine. The mechanic's report
    explains it all. A body repair straightens the panels.
-7. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
+7. **Career**: five tiers from Night Meet to Shutoko Legends. Reach 750 reputation and beat every
+   named rival at least once to unlock **the Midnight Crown**: a three-round points series against
+   Gen "The Foreman" Kurosawa for a $45,000 prize and the title. Lose the car mid-series and it's over.
+8. **Lose the car and it's gone**, along with everything bolted to it. Reputation and history
    persist and unlock bigger events and better parts. Then it's back to the lot.
-8. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
+9. **Free roam**: cruise the port district whenever you like. The pause menu switches it between
    night, dusk and dawn, and turns the rain on or off.
 
 Difficulty: **Standard** (insurance; engines can be rebuilt), **Hardcore** (no insurance, a

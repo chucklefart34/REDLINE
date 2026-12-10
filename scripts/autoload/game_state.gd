@@ -22,6 +22,15 @@ var last_result: Dictionary = {}
 var runs_started := 0
 var _offer_counter := 0
 var rivals: Array = []
+## Career-long record (survives car loss and new runs; reset by a new career).
+var career := {"races": 0, "wins": 0, "crowns": 0, "best_tier": 0, "pinks_won": 0, "pinks_lost": 0}
+## The final series when it's running: {"round", "you", "gen", "seed"}.
+var series: Dictionary = {}
+const CROWN_REP := 750
+const CROWN_ENTRY := 5000
+const CROWN_ROUNDS := 3
+const CROWN_PRIZE := 45000
+const POINTS := [10, 6, 4, 3, 2, 1]
 var last_result_rival: Dictionary = {}               # named rivals (see Rivals); persist across runs
 
 
@@ -66,6 +75,8 @@ func new_career(diff: String) -> void:
 	run = {}
 	event_offers.clear()
 	rivals = Rivals.new_roster(hash([Time.get_unix_time_from_system(), runs_started]))
+	career = {"races": 0, "wins": 0, "crowns": 0, "best_tier": 0, "pinks_won": 0, "pinks_lost": 0}
+	series = {}
 	refresh_lot()
 	save()
 
@@ -78,6 +89,9 @@ func refresh_lot() -> void:
 func refresh_events() -> void:
 	_offer_counter += 1
 	var sd := hash([runs_started, int(run.get("races", 0)), _offer_counter])
+	if not series.is_empty():
+		event_offers = [crown_event()]
+		return
 	event_offers = RaceGen.make_offers(tier(), sd)
 	# Named rivals turn up in some events; a rival with enough heat calls you out for pink slips.
 	var rng := RandomNumberGenerator.new()
@@ -93,6 +107,58 @@ func refresh_events() -> void:
 			if Rivals.wants_pink_slip(r):
 				event_offers.append(Rivals.pink_slip_event(r, mini(int(r["tier"]), 3), sd + 9))
 				break
+
+
+# --- The Midnight Crown (final series) -----------------------------------------------------
+
+## What's still needed before Gen Kurosawa will race you.
+func crown_requirements() -> Dictionary:
+	var beaten: Array = []
+	var unbeaten: Array = []
+	for r: Dictionary in rivals:
+		if bool(r.get("boss", false)):
+			continue
+		if int(r["your_wins"]) > 0:
+			beaten.append(Rivals.display_name(r))
+		else:
+			unbeaten.append(Rivals.display_name(r))
+	return {"rep_ok": reputation >= CROWN_REP, "rep": reputation, "rep_needed": CROWN_REP,
+		"beaten": beaten, "unbeaten": unbeaten, "ready": reputation >= CROWN_REP and unbeaten.is_empty()}
+
+
+func start_crown() -> bool:
+	if build == null or not series.is_empty() or not bool(crown_requirements()["ready"]):
+		return false
+	if not spend(CROWN_ENTRY):
+		return false
+	series = {"round": 0, "you": 0, "gen": 0, "seed": hash([reputation, runs_started, money])}
+	var gen := rival_by_id("gen")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(series["seed"])
+	gen["build"] = RaceGen.rival_build(4, rng).to_dict()
+	gen["skill"] = 0.99
+	refresh_events()
+	save()
+	return true
+
+
+func crown_event() -> Dictionary:
+	var rnd := int(series["round"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(series["seed"]) + rnd * 31
+	var circuit := rnd != 1
+	return {"tier": 4, "title": "THE MIDNIGHT CROWN — Round %d of %d" % [rnd + 1, CROWN_ROUNDS],
+		"type": "circuit" if circuit else "sprint", "laps": 3 if circuit else 1,
+		"length_m": 2800.0 if circuit else 6000.0, "entry": 0, "prizes": [2500, 1200, 600],
+		"rep": 60, "rivals": 5, "skill": 0.98, "seed": rng.randi(),
+		"time": ["night", "dusk", "night"][rnd], "weather": "rain" if rnd == 2 and rng.randf() < 0.5 else "dry",
+		"rival_id": "gen", "crown": true}
+
+
+func _crown_points(pos: int, dnf: bool) -> int:
+	if dnf or pos < 1 or pos > POINTS.size():
+		return 0
+	return int(POINTS[pos - 1])
 
 
 func rival_by_id(id: String) -> Dictionary:
@@ -196,6 +262,7 @@ func lose_car(reason: String, insured: bool = true) -> int:
 
 
 func _end_run(outcome: String) -> void:
+	series = {}
 	if not run.is_empty():
 		var r := run.duplicate()
 		r["outcome"] = outcome
@@ -267,6 +334,22 @@ func repair_body() -> bool:
 	return true
 
 
+## Drops a used engine from another family into the car; the old one is scrapped.
+func install_swap(fam: String) -> bool:
+	if build == null or not EngineSwaps.available(build).has(fam):
+		return false
+	var cost := EngineSwaps.price(fam)
+	if not spend(cost):
+		return false
+	var scrap := EngineSwaps.scrap_value(build)
+	earn(scrap)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([fam, reputation, money])
+	EngineSwaps.apply(build, fam, rng)
+	save()
+	return true
+
+
 func repair_suspension() -> bool:
 	var cost := Economy.straighten_cost(build)
 	if cost <= 0 or not spend(cost):
@@ -302,6 +385,10 @@ func apply_race_result(ev: Dictionary, result: Dictionary) -> void:
 		rep = int(float(ev.get("rep", 10)) * (1.0 if pos == 1 else (0.5 if pos == 2 else (0.25 if pos == 3 else 0.1))))
 	earn(prize)
 	reputation += rep
+	career["races"] = int(career["races"]) + 1
+	if pos == 1 and not dnf:
+		career["wins"] = int(career["wins"]) + 1
+	career["best_tier"] = maxi(int(career["best_tier"]), tier())
 	run["races"] = int(run.get("races", 0)) + 1
 	if pos == 1 and not dnf:
 		run["wins"] = int(run.get("wins", 0)) + 1
@@ -315,15 +402,30 @@ func apply_race_result(ev: Dictionary, result: Dictionary) -> void:
 		Rivals.record_result(rival, you_won)
 		last_result_rival = {"name": Rivals.display_name(rival), "line": Rivals.outro_line(rival, you_won),
 			"record": Rivals.record_text(rival), "you_won": you_won}
+		if bool(ev.get("crown", false)):
+			series["you"] = int(series["you"]) + _crown_points(pos, dnf)
+			series["gen"] = int(series["gen"]) + _crown_points(int(result.get("rival_pos", 99)), false)
+			series["round"] = int(series["round"]) + 1
+			var done := int(series["round"]) >= CROWN_ROUNDS
+			var won := done and int(series["you"]) > int(series["gen"])
+			last_result_rival["crown"] = {"round": int(series["round"]), "you": int(series["you"]), "gen": int(series["gen"]), "done": done, "won": won}
+			if done:
+				if won:
+					career["crowns"] = int(career["crowns"]) + 1
+					earn(CROWN_PRIZE)
+					reputation += 200
+				series = {}
 		if bool(ev.get("pink_slip", false)):
 			rival["heat"] = 0
 			if you_won:
+				career["pinks_won"] = int(career["pinks_won"]) + 1
 				last_result_rival["pink_win"] = {"build": rival["build"], "name": Rivals.display_name(rival)}
 				var rng := RandomNumberGenerator.new()
 				rng.seed = hash([rival["id"], runs_started, reputation])
 				rival["build"] = RaceGen.rival_build(int(rival["tier"]), rng).to_dict()
 				rival["car_from_you"] = false
 			else:
+				career["pinks_lost"] = int(career["pinks_lost"]) + 1
 				rival["build"] = build.to_dict()
 				rival["car_from_you"] = true
 				lost = "Lost the pink slip to %s" % Rivals.display_name(rival)
@@ -347,6 +449,8 @@ func apply_race_result(ev: Dictionary, result: Dictionary) -> void:
 		last_result["rival"] = last_result_rival.duplicate()
 		if last_result_rival.has("pink_win"):
 			last_result["pink_win"] = last_result_rival["pink_win"]
+		if last_result_rival.has("crown"):
+			last_result["crown"] = last_result_rival["crown"]
 	if lost != "":
 		last_result["payout"] = lose_car(lost, not bool(ev.get("pink_slip", false)))
 	else:
@@ -360,7 +464,7 @@ func to_dict() -> Dictionary:
 	return {"money": money, "reputation": reputation, "difficulty": difficulty,
 		"build": build.to_dict() if build != null else {}, "inventory": inventory, "run": run,
 		"history": history, "events": event_offers, "lot": lot_offers, "runs_started": runs_started,
-		"offer_counter": _offer_counter, "rivals": rivals}
+		"offer_counter": _offer_counter, "rivals": rivals, "career": career, "series": series}
 
 
 func save() -> void:
@@ -386,6 +490,8 @@ func load_state() -> void:
 	lot_offers = g.get("lot", [])
 	runs_started = int(g.get("runs_started", 0))
 	_offer_counter = int(g.get("offer_counter", 0))
+	career.merge(g.get("career", {}), true)
+	series = g.get("series", {})
 	rivals = g.get("rivals", [])
 	if rivals.is_empty():
 		rivals = Rivals.new_roster(hash([runs_started, reputation]))

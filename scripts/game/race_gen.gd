@@ -8,6 +8,7 @@ const TIERS := [
 	{"name": "Bayshore Series", "entry": 400, "prizes": [2100, 1150, 550], "rep": 35, "rivals": 4, "skill": 0.88},
 	{"name": "Wangan Invitational", "entry": 900, "prizes": [4600, 2400, 1100], "rep": 55, "rivals": 5, "skill": 0.92},
 	{"name": "Redline Kings", "entry": 1800, "prizes": [9500, 4800, 2200], "rep": 80, "rivals": 5, "skill": 0.96},
+	{"name": "Shutoko Legends", "entry": 3200, "prizes": [17000, 8500, 4000], "rep": 110, "rivals": 5, "skill": 0.98},
 ]
 const PLACES := ["Daikoku", "Honmoku", "Shiomi", "Ariake", "Kawasaki Port", "Haneda Bay", "Minato", "Oi Wharf", "Tatsumi", "Shibaura"]
 const DRIVERS := ["Kenji", "Mika", "Ryo", "Sora", "Daisuke", "Haru", "Yui", "Takumi-san", "Nao", "Ren", "Aki", "Jun"]
@@ -156,7 +157,7 @@ static func _path_length(pts: PackedVector3Array, closed: bool) -> float:
 
 ## A rival's car: a model that fits the tier, upgraded to suit it.
 const RIVAL_MODELS := [["hoshino_kestrel_87", "hoshino_mira_89"], ["hoshino_kestrel_87", "akira_vesper_91", "hoshino_mira_89"],
-	["akira_vesper_91", "kurogane_strada_93"], ["kurogane_strada_93", "akira_vesper_91"]]
+	["akira_vesper_91", "kurogane_strada_93"], ["kurogane_strada_93", "akira_vesper_91"], ["kurogane_strada_93", "akira_vesper_91"]]
 
 
 static func rival_build(tier: int, rng: RandomNumberGenerator) -> VehicleBuild:
@@ -186,6 +187,15 @@ static func rival_build(tier: int, rng: RandomNumberGenerator) -> VehicleBuild:
 		_fit(b, "clutch", "takuma_clutch_stage2")
 		if b.has_part("forced_induction"):
 			b.tune["boost_bar"] = b.stat("forced_induction", "default_boost", 0.5) + 0.3
+	if up >= 3:
+		# Legends: big turbo, tubular manifold, built gearbox, sticky tyres.
+		_fit_first(b, "forced_induction", ["_turbo_big", "_turbo_single"])
+		_fit_first(b, "exhaust_manifold", ["_exhmani_tubular"])
+		_fit_first(b, "head", ["_head_ported"])
+		_fit(b, "transmission", "takuma_t50_closeratio")
+		_fit_first(b, "tires", ["gripline_sport_225_45_16", "gripline_sport_195_55_15"])
+		if b.has_part("forced_induction"):
+			b.tune["boost_bar"] = b.stat("forced_induction", "default_boost", 0.8) + 0.25
 	return b
 
 

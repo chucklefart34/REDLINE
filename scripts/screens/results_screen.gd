@@ -37,6 +37,18 @@ func build_content() -> void:
 		content.add_child(UITheme.label(String(rv["name"]).to_upper(), 20, Color(1.0, 0.4, 0.3)))
 		content.add_child(UITheme.label("\"%s\"" % String(rv["line"]), 18))
 		content.add_child(UITheme.label(String(rv["record"]), 15, Color(1, 1, 1, 0.6)))
+	var cr: Dictionary = r.get("crown", {})
+	if not cr.is_empty():
+		sep()
+		if bool(cr["done"]):
+			if bool(cr["won"]):
+				content.add_child(UITheme.label("YOU WEAR THE MIDNIGHT CROWN", 30, UITheme.ACCENT))
+				content.add_child(UITheme.label("%d points to %d. %s prize, and every crew on the Shutoko knows the name." % [int(cr["you"]), int(cr["gen"]), UITheme.money(GameState.CROWN_PRIZE)], 17, UITheme.MINT))
+			else:
+				content.add_child(UITheme.label("THE FOREMAN KEEPS HIS CROWN", 26, Color(1, 0.4, 0.3)))
+				content.add_child(UITheme.label("%d points to %d. Build better, come back." % [int(cr["you"]), int(cr["gen"])], 17))
+		else:
+			content.add_child(UITheme.label("MIDNIGHT CROWN after round %d: you %d, Gen %d" % [int(cr["round"]), int(cr["you"]), int(cr["gen"])], 20, UITheme.ACCENT))
 	var pw: Dictionary = r.get("pink_win", {})
 	if not pw.is_empty() and GameState.build != null:
 		sep()

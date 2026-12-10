@@ -134,17 +134,57 @@ func _repair_all() -> void:
 
 # --- SHOP ----------------------------------------------------------------------------------
 
+func _swap_cards(b: VehicleBuild) -> void:
+	var av := EngineSwaps.available(b)
+	if av.is_empty():
+		content.add_child(UITheme.label("No swaps for this chassis. (Transverse front-drive layouts can't take the rear-drive engines here.)", 16, Color(1, 1, 1, 0.7)))
+		return
+	content.add_child(UITheme.label("A used engine from the breaker's yard, fitted with mounts and wiring. Your current engine is scrapped for %s. The gearbox, clutch, brakes and cooling stay as they are, so check them." % UITheme.money(EngineSwaps.scrap_value(b)), 15, Color(1, 1, 1, 0.7)))
+	var before := VehicleSpec.from_build(b)
+	for fam: String in av:
+		var sw: Dictionary = EngineSwaps.SWAPS[fam]
+		var trial := VehicleBuild.from_dict(b.to_dict())
+		var rng := RandomNumberGenerator.new()
+		EngineSwaps.apply(trial, fam, rng)
+		var after := VehicleSpec.from_build(trial)
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UITheme.card_style(false))
+		var box := VBoxContainer.new()
+		card.add_child(box)
+		box.add_child(UITheme.label(String(sw["name"]).to_upper(), 20, UITheme.ACCENT))
+		box.add_child(UITheme.label(String(sw["blurb"]), 15))
+		box.add_child(UITheme.label("%d → %d hp · %d → %d Nm · %d → %d kg" % [int(before.engine.peak_hp()), int(after.engine.peak_hp()), int(before.engine.peak_torque_nm), int(after.engine.peak_torque_nm), int(before.mass_kg), int(after.mass_kg)], 16, UITheme.MINT))
+		var gearbox_tq := b.stat("transmission", "torque_limit", 9999.0)
+		if after.engine.peak_torque_nm > gearbox_tq:
+			box.add_child(UITheme.label("Your gearbox is rated %d Nm: it won't last behind this engine." % int(gearbox_tq), 15, Color(1, 0.6, 0.3)))
+		var cost := EngineSwaps.price(fam)
+		var btn := UITheme.button("Swap it in (%s)" % UITheme.money(cost), _do_swap.bind(fam), 50)
+		btn.disabled = not GameState.can_afford(cost)
+		box.add_child(btn)
+		content.add_child(card)
+
+
+func _do_swap(fam: String) -> void:
+	if GameState.install_swap(fam):
+		UIToast.pop(self, "%s is in. Fire it up and check the gauges." % String(EngineSwaps.SWAPS[fam]["name"]), 4.0)
+	rebuild()
+
+
 func _shop_tab() -> void:
 	var b := GameState.build
 	var pick := OptionButton.new()
 	pick.custom_minimum_size = Vector2(0, 52)
 	var slots := b.slots()
+	slots.append("__swap")
 	for i in slots.size():
-		pick.add_item(PartsDatabase.slot_name(slots[i]))
+		pick.add_item("ENGINE SWAP" if slots[i] == "__swap" else PartsDatabase.slot_name(slots[i]))
 		if slots[i] == shop_slot:
 			pick.select(i)
 	pick.item_selected.connect(_on_shop_slot.bind(slots))
 	content.add_child(pick)
+	if shop_slot == "__swap":
+		_swap_cards(b)
+		return
 	var current := b.part(shop_slot)
 	if not current.is_empty():
 		content.add_child(UITheme.label("Fitted: %s (%d%%). %s" % [String(current.get("name", "")), int(b.condition(shop_slot) * 100.0), String(current.get("info", ""))], 15, Color(1, 1, 1, 0.65)))
