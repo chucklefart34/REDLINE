@@ -39,6 +39,7 @@ func _ready() -> void:
 			b.install("springs", "stancelab_coilover_springs")
 		if args.has("damage"):
 			b.dents = {"front": 0.7, "rear": 0.5, "left": 0.8, "right": 0.0}
+			b.bent = {"fl": 3.0, "fr": 0.0, "rl": 0.0, "rr": 0.0}
 		var cd := CarDisplay.create(b)
 		add_child(cd)
 		var views := {"front34": [Vector3(4.8, 1.5, 5.8), Vector3(0, 0.6, 0)], "rear34": [Vector3(-4.8, 1.4, -5.8), Vector3(0, 0.6, 0)],

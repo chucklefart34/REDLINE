@@ -66,8 +66,8 @@ func set_brake(on: bool) -> void:
 func hood_flutter(speed_ms: float, t: float) -> void:
 	if not hood_popped or hood_pivot == null or hood_pivot.rotation.x > 0.5:
 		return
-	var amp := clampf(speed_ms / 40.0, 0.0, 1.0) * 0.035
-	hood_pivot.rotation.x = 0.06 + amp * (0.5 + 0.5 * sin(t * 23.0) * sin(t * 7.0))
+	var amp := clampf(speed_ms / 40.0, 0.0, 1.0) * 0.025
+	hood_pivot.rotation.x = 0.03 + amp * (0.5 + 0.5 * sin(t * 23.0) * sin(t * 7.0))
 
 
 ## Wipers sweep about 100 degrees and back, roughly once a second.
@@ -91,7 +91,7 @@ func set_headlights(on: bool) -> void:
 
 
 func open_hood(open: bool, animate: bool = true) -> void:
-	var target := 1.15 if open else (0.06 if hood_popped else 0.0)
+	var target := 1.15 if open else (0.03 if hood_popped else 0.0)
 	if animate and is_inside_tree():
 		var tw := create_tween()
 		tw.tween_property(hood_pivot, "rotation:x", target, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -673,7 +673,7 @@ func apply_damage(d: Dictionary, live: bool = false) -> void:
 	# A crumpled front pops the hood catch: it sits proud and flutters at speed.
 	hood_popped = f > 0.55
 	if hood_pivot != null and hood_pivot.rotation.x < 0.5:
-		hood_pivot.rotation.x = 0.06 if hood_popped else 0.0
+		hood_pivot.rotation.x = 0.03 if hood_popped else 0.0
 	_build_scrapes(d)
 	_build_cracks(f > 0.5 or float(d.get("roof", 0.0)) > 0.3)
 
@@ -775,13 +775,13 @@ static func scrape_texture() -> Texture2D:
 	img.fill(Color(0, 0, 0, 0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for k in 140:
+	for k in 55:
 		var y := rng.randf_range(0, h)
 		var x0 := rng.randf_range(-40, w)
 		var len := rng.randf_range(20, 140)
 		var slope := rng.randf_range(-0.08, 0.08)
-		var bright := rng.randf_range(0.55, 0.95)
-		var thick := rng.randi_range(1, 3)
+		var bright := rng.randf_range(0.8, 1.0)
+		var thick := rng.randi_range(1, 2)
 		for i in int(len):
 			var x := int(x0 + i) % w
 			if x < 0:
@@ -851,9 +851,9 @@ func _build_scrapes(d: Dictionary) -> void:
 	var cols := PackedColorArray()
 	for t in range(0, dv.size() - 2, 3):
 		var moved := (dv[t] - ov[t]).length() + (dv[t + 1] - ov[t + 1]).length() + (dv[t + 2] - ov[t + 2]).length()
-		if moved < 0.012:
+		if moved < 0.035:
 			continue
-		var a := clampf(moved * 5.0, 0.3, 1.0)
+		var a := clampf(moved * 4.0, 0.2, 1.0)
 		for q in 3:
 			var p := dv[t + q]
 			var nn := dn[t + q]
@@ -873,12 +873,12 @@ func _build_scrapes(d: Dictionary) -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = scrape_texture()
-	mat.albedo_color = Color(0.72, 0.72, 0.74)
+	mat.albedo_color = Color(0.9, 0.9, 0.92)
 	mat.vertex_color_use_as_albedo = true
 	mat.metallic = 0.55
 	mat.roughness = 0.45
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.35
+	mat.alpha_scissor_threshold = 0.45
 	mat.uv1_scale = Vector3(1, 1, 1)
 	mat.texture_repeat = true
 	_scrapes = MeshInstance3D.new()

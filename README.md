@@ -45,7 +45,10 @@ Sideloadly or similar.
    R-compounds turn into skates, and bald tyres aquaplane at speed,
    with a countdown, AI rivals, and laps or a point-to-point sprint.
 6. **Consequences you can see**: crashes **dent the panels** where you hit, bumpers **hang off and
-   then fall on the road**, lamps smash (and light less). A holed radiator **steams**, worn pistons
+   then fall on the road**, lamps smash (and light less), paint scrapes through
+   to bare metal, the windscreen cracks, mirrors get knocked off, and a crumpled nose pops the hood
+   so it buffets at speed. Side hits **bend the suspension**: the wheel visibly toes out, the car
+   pulls to that side and eats the tyre until a body shop straightens it. A holed radiator **steams**, worn pistons
    **smoke**, and spinning or locked tyres smoke. Underneath, crashes damage whatever's in that corner
    of the car. Worn timing belts snap, unmanaged boost detonates, overheating blows head gaskets, too
    much torque breaks rods, and every race wears tyres, brakes and the engine. The mechanic's report

@@ -927,9 +927,9 @@ func _test_damage_depth() -> void:
 	var cd := CarDisplay.create(vb)
 	add_child(cd)
 	await get_tree().process_frame
-	check(cd.body._scrapes != null and cd.body._scrapes.mesh.get_faces().size() > 30, "scraped paint shows on the dents")
+	check(cd.body._scrapes != null and cd.body._scrapes.mesh.get_faces().size() > 9, "scraped paint shows on the dents")
 	check(cd.body.cracked and cd.body._cracks != null, "windscreen cracked")
-	check(cd.body.hood_popped and cd.body.hood_pivot.rotation.x > 0.03, "hood popped open")
+	check(cd.body.hood_popped and cd.body.hood_pivot.rotation.x > 0.02, "hood popped open")
 	check(not (cd.body.mirrors["left"] as Node3D).visible and (cd.body.mirrors["right"] as Node3D).visible, "left mirror knocked off")
 	cd.queue_free()
 	# Repairs
